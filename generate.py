@@ -878,6 +878,47 @@ def openverse_search(query):
         payload = json.loads(response.read().decode("utf-8"))
     return payload.get("results", [])
 
+def wikimedia_search(query):
+    params = {
+        "action": "query",
+        "generator": "search",
+        "gsrsearch": query,
+        "gsrnamespace": 6,
+        "gsrlimit": 20,
+        "prop": "imageinfo",
+        "iiprop": "url|extmetadata",
+        "iiurlwidth": 640,
+        "format": "json"
+    }
+    request = Request(
+        "https://commons.wikimedia.org/w/api.php?" + urlencode(params),
+        headers={"User-Agent": "GRAM-SETU-Catalog/1.0"}
+    )
+    with urlopen(request, timeout=18) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    pages = payload.get("query", {}).get("pages", {})
+    results = []
+    for page in pages.values():
+        info = (page.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata", {})
+        license_name = re.sub("<[^>]+>", "", meta.get("LicenseShortName", {}).get("value", ""))
+        allowed = license_name.lower().startswith(("cc0", "public domain", "pd", "cc by", "cc-by"))
+        if not allowed or "nc" in license_name.lower() or "nd" in license_name.lower():
+            continue
+        results.append({
+            "id": "commons-" + str(page.get("pageid", "")),
+            "provider": "commons",
+            "title": page.get("title", "").replace("File:", ""),
+            "creator": re.sub("<[^>]+>", "", meta.get("Artist", {}).get("value", "")),
+            "license": license_name,
+            "license_url": meta.get("LicenseUrl", {}).get("value", ""),
+            "foreign_landing_url": "https://commons.wikimedia.org/wiki/" + quote(page.get("title", "").replace(" ", "_")),
+            "thumbnail": info.get("thumburl", ""),
+            "url": info.get("url", ""),
+            "tags": []
+        })
+    return results
+
 def search_candidates(query):
     last_error = None
     for attempt in range(9):
