@@ -1443,6 +1443,7 @@ class MainActivity : ComponentActivity() {
     private var sort = "Popular"
 
     private var deliveryFilter = "All"
+    private var priceFilter = "All prices"
     private var deliverySlot = "As soon as possible"
     private var deliveryInstructions = ""
 
@@ -1508,6 +1509,15 @@ class MainActivity : ComponentActivity() {
             addressReturn = page
 
             go("Addresses")
+        }
+
+        search.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                rememberSearch(search.text.toString().trim())
+                search.clearFocus()
+                render()
+                true
+            } else false
         }
 
         search.doAfterTextChanged {
@@ -2047,7 +2057,6 @@ class MainActivity : ComponentActivity() {
     private fun searchResults() {
 
         val q = search.text.toString().trim()
-        if (q.length >= 2) rememberSearch(q)
         val recent = recentSearches()
         if (q.isBlank() && recent.isNotEmpty()) {
             heading("Recent searches")
@@ -2133,17 +2142,27 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        var result = source.filter {
+        var result = source.filter { product ->
 
-            when (deliveryFilter) {
+            val inDelivery = when (deliveryFilter) {
 
                 "All" -> true
 
                 "In stock" -> stock(it) > 0
 
-                else -> it.getString("delivery") ==
+                else -> product.getString("delivery") ==
                     deliveryFilter
             }
+            val price = product.getLong("price")
+            val inPrice = when (priceFilter) {
+                "Under ₹100" -> price < 10000L
+                "₹100–₹500" -> price in 10000L..49999L
+                "₹500–₹2,000" -> price in 50000L..199999L
+                "₹2,000–₹10,000" -> price in 200000L..999999L
+                "₹10,000+" -> price >= 1000000L
+                else -> true
+            }
+            inDelivery && inPrice
         }
 
         result = when (sort) {
@@ -2730,7 +2749,7 @@ class MainActivity : ComponentActivity() {
         }
 
         heading("Delivery preference")
-        button("Delivery time: $deliverySlot", content, false) {
+        button("Preferred delivery window: $deliverySlot", content, false) {
             select("Choose delivery preference", listOf("As soon as possible", "Morning (8 AM - 12 PM)", "Afternoon (12 PM - 4 PM)", "Evening (4 PM - 8 PM)")) { deliverySlot = it; render() }
         }
         button(if (deliveryInstructions.isBlank()) "Add delivery instructions" else "Edit delivery instructions", content, false) {
