@@ -900,6 +900,21 @@ def fetch_image_bytes(url):
         raise ValueError("Unsupported image content")
     return data
 
+def fetch_candidate_image(item):
+    errors = []
+    urls = []
+    for value in (item.get("thumbnail"), item.get("url")):
+        if value and value not in urls:
+            urls.append(value)
+    for image_url in urls:
+        for attempt in range(3):
+            try:
+                return fetch_image_bytes(image_url)
+            except Exception as error:
+                errors.append(str(error))
+                time.sleep(1 + attempt)
+    raise RuntimeError("No downloadable image URL: " + "; ".join(errors[-3:]))
+
 def choose_candidate(results, query, used_ids):
     wanted = image_tokens(query)
     fallback = None
@@ -932,7 +947,7 @@ for category in targets:
     chosen = choose_candidate(results, category, used_image_ids)
     if chosen is None:
         raise RuntimeError(f"No distinct category photograph found for {category}")
-    image_bytes = fetch_image_bytes(chosen.get("thumbnail") or chosen["url"])
+    image_bytes = fetch_candidate_image(chosen)
     used_image_ids.add(chosen["id"])
     (category_assets / f"{category_slug(category)}.jpg").write_bytes(image_bytes)
     category_image_metadata[category] = {
