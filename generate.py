@@ -1866,7 +1866,7 @@ class MainActivity : ComponentActivity() {
         content.addView(categoryHeader)
         val stripScroll = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        orderedCategoryNames().take(7).forEach { name ->
+        (orderedCategoryNames().take(4) + listOf("Hardware & Tools", "Electronics", "Home Appliances")).distinct().forEach { name ->
             val tile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(5), dp(5), dp(5), dp(7)); setOnClickListener { category = name; deliveryFilter = "All"; go("Category") } }
             photo(tile, categoryImage(name), 78, dp(88))
             text(name, tile, 11f, dark, true).gravity = Gravity.CENTER
@@ -1885,6 +1885,18 @@ class MainActivity : ComponentActivity() {
         heading("Quick delivery near you")
         text("Selected local essentials • Estimated delivery time shown on each product", content, 12f, grey)
         productGrid(products.filter { it.getString("delivery") == "EXPRESS" }.take(6))
+        heading("Hardware, Electrical & Plumbing")
+        text("Tools, pipes, fittings, switches and everyday repair essentials", content, 12f, grey)
+        productGrid(products.filter { it.getString("category") == "Hardware & Tools" }.take(6))
+        heading("Electronics & Home Appliances")
+        productGrid(products.filter { it.getString("category") in listOf("Electronics", "Home Appliances") }.take(6))
+        heading("TVs, Refrigerators & Large Appliances")
+        productGrid(products.filter {
+            val name = it.optString("name").lowercase(Locale.US)
+            name.contains("tv") || name.contains("refrigerator") ||
+                name.contains("washing machine") || name.contains("air conditioner") ||
+                name.contains("microwave") || name.contains("dishwasher")
+        }.take(6))
         heading("More to explore")
         productGrid(products.filter { it.getString("delivery") == "NEXT_DAY" }.take(4))
         val request = panel()
