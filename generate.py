@@ -825,7 +825,7 @@ assert len({
 
 assert len({
     p["name"].lower() for p in products
-}) == 560
+}) == 617
 
 for category, expected in targets.items():
 
