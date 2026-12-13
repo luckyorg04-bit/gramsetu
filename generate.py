@@ -1938,183 +1938,101 @@ class MainActivity : ComponentActivity() {
             (mrp - p.getLong("price")) / mrp
     }
 
-    private fun productCard(product: JSONObject) {
-
-        val box = panel()
-
-        photo(box, product.optString("imageUrl"), 168, LinearLayout.LayoutParams.MATCH_PARENT)
-
-        val id = product.getString("id")
-
-        text(
-            product.getString("subcategory"),
-            box,
-            12f,
-            grey
-        )
-
-        text(
-            product.getString("name"),
-            box,
-            18f,
-            dark,
-            true
-        )
-
-        text(
-            product.getString("unit") +
-                " • ★ " +
-                product.getDouble("rating"),
-            box
-        )
-
-        text(
-            Pricing.money(product.getLong("price")) +
-                "   MRP " +
-                Pricing.money(product.getLong("mrp")) +
-                "   ${discount(product)}% OFF",
-            box,
-            16f,
-            green,
-            true
-        )
-
-        val delivery = product.getString("delivery")
-
-        val color = when (delivery) {
-
-            "EXPRESS" -> green
-
-            "NEXT_DAY" -> blue
-
-            else -> purple
-        }
-
-        text(
-            delivery.replace("_", " ") +
-                " • " + product.getString("eta"),
-            box,
-            13f,
-            color,
-            true
-        )
-
-        button("Product details", box) {
-            details(product)
-        }
-
-        if (stock(product) > 0) {
-
-            button("Add to cart +", box) {
-                changeQuantity(id, 1)
+    private fun productGrid(items: List<JSONObject>) {
+        items.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
             }
-
-        } else {
-
-            text("Out of stock", box, 14f, red)
+            content.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            pair.forEach { productCard(it, row) }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
         }
+    }
 
-        val wished = state
-            .getJSONObject("wishlist")
-            .has(id)
-
-        button(
-            if (wished)
-                "Remove from wishlist"
-            else
-                "Save to wishlist",
-            box,
-            false
-        ) {
-
-            update {
-
-                val wish = it.getJSONObject("wishlist")
-
-                if (wish.has(id)) {
-
-                    wish.remove(id)
-
-                } else {
-
-                    wish.put(id, true)
+    private fun categoryGrid(names: List<String>) {
+        names.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            content.addView(row, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            pair.forEach { name ->
+                val tile = panel(parent = row, compact = true)
+                photo(tile, categoryImage(name), 112, LinearLayout.LayoutParams.MATCH_PARENT)
+                text(name, tile, 14f, dark, true)
+                val count = products.count { it.optString("category") == name }
+                text(count.toString() + " products", tile, 12f, grey)
+                button("Explore", tile) {
+                    category = name
+                    deliveryFilter = "All"
+                    go("Category")
                 }
             }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        }
+    }
+
+    private fun productCard(product: JSONObject, parent: LinearLayout = content) {
+        val box = panel(parent = parent, compact = parent !== content)
+        val id = product.getString("id")
+        val hero = photo(box, product.optString("imageAsset"), 132, LinearLayout.LayoutParams.MATCH_PARENT)
+        hero.setOnClickListener {
+            selectedProductId = id
+            go("ProductDetails")
+        }
+        text(product.getString("name"), box, 14f, dark, true).setOnClickListener {
+            selectedProductId = id
+            go("ProductDetails")
+        }
+        text(product.getString("unit") + "  •  ★ " + product.getDouble("rating"), box, 11f, grey)
+        text(Pricing.money(product.getLong("price")), box, 16f, dark, true)
+        text(discount(product).toString() + "% OFF  •  " + product.getString("eta"), box, 11f, green, true)
+        button("ADD +", box) {
+            if (stock(product) > 0) changeQuantity(id, 1) else toast("Out of stock")
+        }
+        button("View details", box, false) {
+            selectedProductId = id
+            go("ProductDetails")
         }
     }
 
     private fun details(p: JSONObject) {
+        selectedProductId = p.getString("id")
+        go("ProductDetails")
+    }
 
-        val view = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
-        photo(view, p.optString("imageUrl"), 220, LinearLayout.LayoutParams.MATCH_PARENT)
-        text(p.getString("name"), view, 21f, dark, true)
-        text("${Pricing.money(p.getLong("price"))}  •  ${p.getString("unit")}", view, 18f, green, true)
-        text(p.getString("description"), view, 14f, grey)
-
-        val message = buildString {
-
-            appendLine(p.getString("description"))
-
-            appendLine()
-
-            appendLine("Brand: ${p.getString("brand")}")
-
-            appendLine("Unit: ${p.getString("unit")}")
-
-            appendLine(
-                "Price: ${Pricing.money(p.getLong("price"))}"
-            )
-
-            appendLine(
-                "MRP: ${Pricing.money(p.getLong("mrp"))}"
-            )
-
-            appendLine("Discount: ${discount(p)}%")
-
-            appendLine("Availability: ${stock(p)}")
-
-            appendLine(
-                "Rating: ${p.getDouble("rating")}/5"
-            )
-
-            appendLine(
-                "Customer reviews: ${p.getInt("reviews")}"
-            )
-
-            appendLine()
-
-            appendLine(p.getString("eta"))
-
-            if (p.getString("delivery") != "EXPRESS") {
-
-                appendLine("Sourced on order.")
-            }
-
-            appendLine()
-
-            appendLine("Availability may vary by location.")
+    private fun productDetails() {
+        val p = productMap[selectedProductId]
+        if (p == null) {
+            heading("Product unavailable")
+            button("Back to products") { go("Search") }
+            return
         }
-
-        val detailScroll = ScrollView(this).apply { addView(view) }
-        val builder = AlertDialog.Builder(this)
-
-            .setTitle(p.getString("name"))
-
-            .setView(detailScroll)
-
-            .setNegativeButton("Close", null)
-
-        if (stock(p) > 0) {
-
-            builder.setPositiveButton(
-                "Add to cart"
-            ) { _, _ ->
-
-                changeQuantity(p.getString("id"), 1)
+        val hero = panel()
+        photo(hero, p.optString("imageAsset"), 280, LinearLayout.LayoutParams.MATCH_PARENT)
+        text(p.getString("name"), hero, 23f, dark, true)
+        text(Pricing.money(p.getLong("price")) + "  •  " + p.getString("unit"), hero, 20f, green, true)
+        text("MRP " + Pricing.money(p.getLong("mrp")) + "  •  " + discount(p) + "% OFF", hero, 13f, grey)
+        text("★ " + p.getDouble("rating") + "  (" + p.getInt("reviews") + " reviews)", hero, 13f, grey)
+        text(p.getString("description"), hero, 15f, dark)
+        text("Brand: " + p.getString("brand"), hero)
+        text("Category: " + p.getString("category") + " / " + p.getString("subcategory"), hero)
+        text("Pack size: " + p.getString("unit"), hero)
+        text("Delivery: " + p.getString("eta"), hero, 14f, green, true)
+        text("Availability: " + stock(p) + " units", hero)
+        button("Add to cart", hero) {
+            if (stock(p) > 0) changeQuantity(p.getString("id"), 1) else toast("Out of stock")
+        }
+        button("Add to wishlist", hero, false) {
+            update {
+                it.getJSONObject("wishlist").put(p.getString("id"), true)
             }
         }
-
-        builder.show()
+        button("Back to shopping", hero, false) { go("Search") }
     }
 
     private fun changeQuantity(
