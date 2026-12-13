@@ -1729,7 +1729,7 @@ class MainActivity : ComponentActivity() {
 
         heading("Shop by category")
         text("${products.size} products • ${products.map { it.getString("category") }.distinct().size} categories", content, 13f, grey)
-        categoryGrid(products.map { it.getString("category") }.distinct())
+        categoryGrid(orderedCategoryNames().take(8))
 
         button("Browse all categories") {
             go("Categories")
@@ -1770,7 +1770,21 @@ class MainActivity : ComponentActivity() {
         heading("Shop by category")
         text("Browse everyday essentials and more", content, 13f, grey)
 
-        categoryGrid(products.map { it.getString("category") }.distinct())
+        categoryGrid(orderedCategoryNames())
+    }
+
+    private fun orderedCategoryNames(): List<String> {
+        val priority = listOf(
+            "Fruits & Vegetables", "Milk & Dairy", "Grocery & Staples",
+            "Snacks & Beverages", "Bakery & Breakfast", "Personal Care",
+            "Beauty & Cosmetics", "Household Cleaning", "Kitchen & Dining",
+            "Electronics", "Mobile & Accessories", "Home Appliances",
+            "Fashion & Clothing", "Footwear & Accessories", "Hardware & Tools",
+            "Agriculture Products", "Furniture & Home Decor", "Stationery & Books",
+            "Toys & Baby Products", "Pet Supplies"
+        )
+        val available = products.map { it.getString("category") }.distinct()
+        return priority.filter { it in available } + available.filter { it !in priority }.sorted()
     }
 
     private fun searchResults() {
@@ -3467,13 +3481,27 @@ class MainActivity : ComponentActivity() {
         data: JSONObject,
         message: String
     ) {
-
         data.getJSONArray("notifications").put(
-
             JSONObject()
                 .put("message", message)
                 .put("time", System.currentTimeMillis())
         )
+        val permissionGranted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (permissionGranted) {
+            val notification = NotificationCompat.Builder(this, "gram_setu_updates")
+                .setSmallIcon(R.drawable.ic_gramsetu)
+                .setContentTitle("GRAM SETU")
+                .setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            getSystemService(NotificationManager::class.java).notify(
+                (System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification
+            )
+        }
     }
 
     private fun notifications() {
