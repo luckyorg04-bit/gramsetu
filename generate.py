@@ -3147,34 +3147,36 @@ class MainActivity : ComponentActivity() {
                 request.getString("status")
             )
 
-            if (current in 0 until stages.lastIndex) {
-
-                button("Refresh request status", box, false) {
-
-                    update { data ->
-
-                        val stored = list(
-                            data.getJSONArray("requests")
-                        ).first {
-
-                            it.getString("id") ==
-                                request.getString("id")
-                        }
-
-                        stored.put(
-                            "status",
-                            stages[current + 1]
-                        )
-
-                        notifyLocal(
-                            data,
-                            "Simulated sourcing update: " +
-                                stages[current + 1]
-                        )
-                    }
-                }
+            text("Status updates appear when the request is reviewed and confirmed.", box, 12f, grey)
+            button("View request details", box, false) {
+                selectedRequestId = request.optString("id")
+                go("RequestDetails")
             }
         }
+    }
+
+    private fun requestDetails() {
+        val request = list(state.getJSONArray("requests"))
+            .firstOrNull { it.optString("id") == selectedRequestId }
+        if (request == null) {
+            heading("Request not found")
+            button("Back to requests") { go("Requests") }
+            return
+        }
+        heading("Product request details")
+        val card = panel()
+        text(request.optString("name"), card, 21f, dark, true)
+        text("Request ID: " + request.optString("id"), card, 12f, green, true)
+        text("Quantity: " + request.optString("quantity"), card)
+        text("Preferred brand: " + request.optString("brand", "No preference"), card)
+        text("Product URL: " + request.optString("url", "Not provided"), card)
+        text("Specifications", card, 15f, dark, true)
+        text(request.optString("specifications"), card)
+        text("Additional notes", card, 15f, dark, true)
+        text(request.optString("notes"), card)
+        text("Current status: " + request.optString("status"), card, 15f, green, true)
+        text("This request is saved on this device. No supplier has been contacted from the app.", card, 12f, grey)
+        button("Back to request history", content, false) { go("Requests") }
     }
 
     private fun requestForm(initial: String) {
