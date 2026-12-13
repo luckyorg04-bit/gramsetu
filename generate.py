@@ -943,25 +943,6 @@ def choose_candidate(results, query, used_ids):
     # Openverse relevance ranking is the fallback when provider metadata omits tags.
     return best or fallback
 
-used_image_ids = set()
-category_image_metadata = {}
-for category in targets:
-    results = search_candidates(category)
-    chosen, image_bytes = choose_and_download(results, category, used_image_ids)
-    if chosen is None:
-        raise RuntimeError(f"No distinct downloadable category photograph found for {category}")
-    used_image_ids.add(chosen["id"])
-    (category_assets / f"{category_slug(category)}.jpg").write_bytes(image_bytes)
-    category_image_metadata[category] = {
-        "title": chosen.get("title", ""),
-        "creator": chosen.get("creator", ""),
-        "license": chosen.get("license", ""),
-        "licenseUrl": chosen.get("license_url", ""),
-        "sourceUrl": chosen.get("foreign_landing_url", ""),
-        "imageId": chosen["id"]
-    }
-    print("Category image verified:", category)
-
 def choose_and_download(results, query, used_ids):
     wanted = image_tokens(query)
     ranked = []
@@ -982,6 +963,25 @@ def choose_and_download(results, query, used_ids):
         except Exception:
             continue
     return None, None
+
+used_image_ids = set()
+category_image_metadata = {}
+for category in targets:
+    results = search_candidates(category)
+    chosen, image_bytes = choose_and_download(results, category, used_image_ids)
+    if chosen is None:
+        raise RuntimeError(f"No distinct downloadable category photograph found for {category}")
+    used_image_ids.add(chosen["id"])
+    (category_assets / f"{category_slug(category)}.jpg").write_bytes(image_bytes)
+    category_image_metadata[category] = {
+        "title": chosen.get("title", ""),
+        "creator": chosen.get("creator", ""),
+        "license": chosen.get("license", ""),
+        "licenseUrl": chosen.get("license_url", ""),
+        "sourceUrl": chosen.get("foreign_landing_url", ""),
+        "imageId": chosen["id"]
+    }
+    print("Category image verified:", category)
 
 def product_search_task(product):
     query = product["name"]
