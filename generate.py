@@ -3356,6 +3356,22 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    private fun privacyPage() {
+        heading("Privacy and Account")
+        val card = panel()
+        text("Your information", card, 19f, dark, true)
+        text("Your profile, cart, saved addresses, orders, wishlist, product requests and support tickets are stored on this device in the current app build.", card)
+        text("Payments", card, 16f, dark, true)
+        text("Cash on Delivery is the available checkout method. No online payment processor is connected.", card)
+        text("Location", card, 16f, dark, true)
+        text("Location permission is used only when you request device location. A GPS reading does not automatically create a verified postal address.", card)
+        text("Sharing", card, 16f, dark, true)
+        text("Sharing an order summary or invoice text may disclose the order and address details shown in it.", card)
+        text("Data control", card, 16f, dark, true)
+        text("You can delete locally stored account data from your Profile page. This cannot delete data already shared outside this device.", card)
+        button("Back to profile", content, false) { go("Profile") }
+    }
+
     private fun coupons() {
 
         heading("Coupons and Offers")
