@@ -1637,40 +1637,28 @@ class MainActivity : ComponentActivity() {
             "Categories" -> categories()
 
             "Category" -> {
-
                 heading(category)
-
-                listing(
-                    products.filter {
-                        it.getString("category") == category
-                    }
-                )
+                listing(products.filter { it.getString("category") == category })
             }
-
             "Search" -> searchResults()
-
+            "ProductDetails" -> productDetails()
             "Wishlist" -> wishlist()
-
             "Cart" -> cartScreen(false)
-
             "Checkout" -> cartScreen(true)
-
             "Addresses" -> addresses()
-
             "Profile" -> profile()
-
             "Orders" -> orders()
-
+            "OrderDetails" -> orderDetails()
+            "Invoice" -> invoicePage()
             "Tracking" -> tracking()
-
             "Requests" -> requests()
-
+            "RequestDetails" -> requestDetails()
             "Support" -> support()
-
             "Coupons" -> coupons()
-
             "Notifications" -> notifications()
-
+            "Form" -> formPage()
+            "Select" -> selectPage()
+            "Privacy" -> privacyPage()
             else -> home()
         }
     }
