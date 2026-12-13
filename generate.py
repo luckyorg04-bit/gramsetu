@@ -902,7 +902,10 @@ def fetch_image_bytes(url):
 
 def fetch_candidate_image(item):
     errors = []
+    image_id = item.get("id", "")
     urls = []
+    if image_id:
+        urls.append("https://api.openverse.org/v1/images/" + image_id + "/thumb/?compressed=true")
     for value in (item.get("thumbnail"), item.get("url")):
         if value and value not in urls:
             urls.append(value)
