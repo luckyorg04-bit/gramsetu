@@ -994,16 +994,11 @@ image_attributions = []
 missing_images = []
 for product_id, query, results in search_results:
     product = next(item for item in products if item["id"] == product_id)
-    chosen = choose_candidate(results, product["name"], used_image_ids)
+    chosen, image_bytes = choose_and_download(results, product["name"], used_image_ids)
     if chosen is None:
         alternate = search_candidates(product["name"] + " " + product["category"])
-        chosen = choose_candidate(alternate, product["name"], used_image_ids)
+        chosen, image_bytes = choose_and_download(alternate, product["name"], used_image_ids)
     if chosen is None:
-        missing_images.append(product["name"])
-        continue
-    try:
-        image_bytes = fetch_image_bytes(chosen.get("thumbnail") or chosen["url"])
-    except Exception:
         missing_images.append(product["name"])
         continue
     used_image_ids.add(chosen["id"])
