@@ -1746,68 +1746,69 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun home() {
-        val loc = panel(true)
-        loc.setBackgroundResource(R.drawable.card)
-        val locRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        text("●", locRow, 22f, green, true)
-        val locCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        text("Delivering to", locCopy, 12f, grey)
-        text(currentLocationLabel.ifBlank { selectedAddress()?.let { it.optString("area") + ", " + it.optString("city") } ?: "Set your delivery location" }, locCopy, 15f, dark, true)
-        locRow.addView(locCopy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        val change = Button(this).apply { text = "Change"; isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(green) }; setOnClickListener { addressReturn = "Home"; go("Addresses") } }
-        locRow.addView(change); loc.addView(locRow)
+        val intro = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(3), dp(2), dp(2)) }
+        text("Everything for your home", intro, 23f, dark, true)
+        text("Fresh picks, daily essentials and more", intro, 13f, grey)
+        content.addView(intro)
 
         val hero = panel(true)
+        hero.setPadding(dp(18), dp(18), dp(18), dp(18))
         val heroRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        text("Everything you need. Closer to home.", copy, 23f, Color.WHITE, true)
-        text("WELCOME10 • Save 10% on eligible orders", copy, 12f, Color.WHITE)
-        button("Shop Now  →", copy) { go("Search") }
-        heroRow.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        photo(heroRow, categoryImage("Fruits & Vegetables"), 150, dp(130)); hero.addView(heroRow)
+        val heroCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        text("Your neighbourhood store", heroCopy, 12f, Color.WHITE, true)
+        text("Everything you need.\\nCloser to home.", heroCopy, 24f, Color.WHITE, true)
+        text("Shop fresh. Shop local. Shop easy.", heroCopy, 12f, Color.WHITE)
+        button("Shop Now  →", heroCopy) { go("Search") }
+        heroRow.addView(heroCopy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        photo(heroRow, categoryImage("Fruits & Vegetables"), 154, dp(132))
+        hero.addView(heroRow)
 
-        heading("Shop by Category")
+        val categoryHeader = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        text("Shop by Category", categoryHeader, 20f, dark, true)
+        val all = TextView(this).apply { text = "See all  →"; textSize = 13f; setTextColor(green); setOnClickListener { go("Categories") } }
+        categoryHeader.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f)); categoryHeader.addView(all)
+        content.addView(categoryHeader)
         val stripScroll = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        orderedCategoryNames().take(6).forEach { name ->
-            val tile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(5), dp(5), dp(5), dp(5)); setOnClickListener { category = name; deliveryFilter = "All"; go("Category") } }
-            photo(tile, categoryImage(name), 76, dp(88))
+        orderedCategoryNames().take(7).forEach { name ->
+            val tile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(5), dp(5), dp(5), dp(7)); setOnClickListener { category = name; deliveryFilter = "All"; go("Category") } }
+            photo(tile, categoryImage(name), 78, dp(88))
             text(name, tile, 11f, dark, true).gravity = Gravity.CENTER
-            strip.addView(tile, LinearLayout.LayoutParams(dp(102), LinearLayout.LayoutParams.WRAP_CONTENT))
+            strip.addView(tile, LinearLayout.LayoutParams(dp(100), LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         stripScroll.addView(strip); content.addView(stripScroll)
-        val seeAll = TextView(this).apply { text = "See all categories  →"; textSize = 13f; setTextColor(green); gravity = Gravity.END; setPadding(0, dp(8), 0, dp(8)); setOnClickListener { go("Categories") } }
-        content.addView(seeAll)
 
-        heading("Offers & Deals")
-        promoCard("Fresh picks, better prices", "Save on fruits & vegetables", "Fruits & Vegetables", "Explore Fresh Deals")
-        promoCard("Daily essentials for less", "Special savings on grocery & staples", "Grocery & Staples", "Shop Grocery")
-        promoCard("Everyday dairy favourites", "Great value on milk & dairy", "Milk & Dairy", "Shop Dairy")
-        promoCard("Refresh your routine", "Offers on personal care essentials", "Personal Care", "Explore Offers")
+        heading("Offers picked for you")
+        promoCard("Fresh from the market", "Explore fruits and vegetables", "Fruits & Vegetables", "Explore Fresh Picks")
+        promoCard("Stock up and save", "Everyday grocery and pantry needs", "Grocery & Staples", "Shop Grocery")
+        promoCard("Goodness in every day", "Milk, dairy and breakfast essentials", "Milk & Dairy", "Shop Dairy")
+        promoCard("Care starts here", "Personal care and beauty essentials", "Personal Care", "Explore Care")
 
         heading("Popular Products")
         productGrid(products.filter { it.optBoolean("bestSeller") }.take(8))
-        heading("Express Delivery")
-        text("Selected local essentials • Estimated 30–60 minutes", content, 12f, grey)
+        heading("Quick delivery near you")
+        text("Selected local essentials • Estimated delivery time shown on each product", content, 12f, grey)
         productGrid(products.filter { it.getString("delivery") == "EXPRESS" }.take(6))
-        heading("Next-day Collection")
+        heading("More to explore")
         productGrid(products.filter { it.getString("delivery") == "NEXT_DAY" }.take(4))
         val request = panel()
-        text("Need something special?", request, 18f, dark, true)
-        text("Send us a product request and we will help source it.", request, 13f, grey)
+        text("Looking for something specific?", request, 18f, dark, true)
+        text("Tell us what you need and we will help source it.", request, 13f, grey)
         button("Request Any Product", request) { go("Requests") }
-        button("Explore all products") { deliveryFilter = "All"; go("Search") }
+        button("Browse all products") { deliveryFilter = "All"; go("Search") }
     }
 
     private fun promoCard(title: String, subtitle: String, categoryName: String, action: String) {
         val card = panel()
+        card.setPadding(dp(13), dp(12), dp(13), dp(12))
+        card.background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.parseColor("#F0F8F0")); setStroke(dp(1), Color.parseColor("#E2EFE3")) }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         text(title, copy, 17f, green, true)
         text(subtitle, copy, 12f, dark)
         button(action, copy) { category = categoryName; deliveryFilter = "All"; go("Category") }
         row.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        photo(row, categoryImage(categoryName), 112, dp(128))
+        photo(row, categoryImage(categoryName), 116, dp(126))
         card.addView(row)
     }
     private fun categories() {
