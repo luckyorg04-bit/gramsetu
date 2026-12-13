@@ -3316,20 +3316,7 @@ class MainActivity : ComponentActivity() {
         }
 
         button("Privacy and Terms", content, false) {
-
-            AlertDialog.Builder(this)
-
-                .setTitle("Privacy and Terms")
-
-                .setMessage(
-                    "Your profile, cart, saved addresses and order history are stored on this device. " +
-                    "Cash on Delivery is available at checkout. " +
-                    "Sharing an invoice can disclose the details you choose to share."
-                )
-
-                .setPositiveButton("Close", null)
-
-                .show()
+            go("Privacy")
         }
 
         button("Delete local account data", content, false) {
