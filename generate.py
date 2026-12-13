@@ -1218,7 +1218,6 @@ class MainActivity : ComponentActivity() {
 
     private var gpsSummary = ""
     private var currentLocationLabel = ""
-    private var currentLocationLabel = ""
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
