@@ -1,4 +1,3 @@
-```python
 from pathlib import Path
 from textwrap import dedent
 import json
@@ -3765,6 +3764,3 @@ print("Application: GRAM SETU")
 print("Package: in.gramsetu.customer")
 print("Catalog records:", len(products))
 print("Product images are not included in this build.")
-```
-
----
