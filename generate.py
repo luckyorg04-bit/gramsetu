@@ -2,6 +2,7 @@ from pathlib import Path
 from textwrap import dedent
 import json
 import hashlib
+from urllib.parse import quote
 
 ROOT = Path(".")
 APP = ROOT / "app"
@@ -107,6 +108,7 @@ kapt {
 dependencies {
 
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("io.coil-kt:coil:2.7.0")
 
     implementation("androidx.activity:activity-ktx:1.9.3")
 
@@ -133,6 +135,7 @@ dependencies {
 write(MAIN / "AndroidManifest.xml", """
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
 
@@ -800,6 +803,7 @@ for category, subcategory, unit, delivery, entries in groups:
         product = {
             "id": f"GS{number:04d}",
             "name": name,
+            "imageUrl": f"https://loremflickr.com/640/640/{quote(name)}?lock={seed}",
             "hindi": "",
             "brand": "Unbranded",
             "category": category,
@@ -1117,7 +1121,9 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ScrollView
+import coil.load
 import android.widget.TextView
 import android.widget.Toast
 
@@ -1660,12 +1666,17 @@ class MainActivity : ComponentActivity() {
             fetchCurrentLocation()
         }
 
+        photo(content, "https://loremflickr.com/1200/650/grocery,vegetables,shopping?lock=610", 174, LinearLayout.LayoutParams.MATCH_PARENT)
+
         heading("Shop by category")
 
-        text("${products.size} products • 20 categories • Local marketplace")
+        text("${products.size} products • 20 categories", content, 13f, grey)
 
         products.map { it.getString("category") }.distinct().take(8).forEach { name ->
-            button(name) {
+            val tile = panel()
+            photo(tile, categoryImage(name), 104, LinearLayout.LayoutParams.MATCH_PARENT)
+            text(name, tile, 15f, dark, true)
+            button("Explore") {
                 category = name
                 go("Category")
             }
@@ -1723,13 +1734,18 @@ class MainActivity : ComponentActivity() {
 
     private fun categories() {
 
-        heading("All Categories")
+        heading("Shop by category")
+        text("Browse everyday essentials and more", content, 13f, grey)
 
         products.groupBy {
             it.getString("category")
         }.forEach { (name, items) ->
 
-            button("$name (${items.size})") {
+            val tile = panel()
+            photo(tile, categoryImage(name), 118, LinearLayout.LayoutParams.MATCH_PARENT)
+            text(name, tile, 17f, dark, true)
+            text("${items.size} products", tile, 12f, grey)
+            button("View products") {
 
                 category = name
 
@@ -1901,6 +1917,8 @@ class MainActivity : ComponentActivity() {
 
         val box = panel()
 
+        photo(box, product.optString("imageUrl"), 168, LinearLayout.LayoutParams.MATCH_PARENT)
+
         val id = product.getString("id")
 
         text(
@@ -2002,6 +2020,12 @@ class MainActivity : ComponentActivity() {
 
     private fun details(p: JSONObject) {
 
+        val view = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        photo(view, p.optString("imageUrl"), 220, LinearLayout.LayoutParams.MATCH_PARENT)
+        text(p.getString("name"), view, 21f, dark, true)
+        text("${Pricing.money(p.getLong("price"))}  •  ${p.getString("unit")}", view, 18f, green, true)
+        text(p.getString("description"), view, 14f, grey)
+
         val message = buildString {
 
             appendLine(p.getString("description"))
@@ -2046,11 +2070,12 @@ class MainActivity : ComponentActivity() {
             appendLine("Availability may vary by location.")
         }
 
+        val detailScroll = ScrollView(this).apply { addView(view) }
         val builder = AlertDialog.Builder(this)
 
             .setTitle(p.getString("name"))
 
-            .setMessage(message)
+            .setView(detailScroll)
 
             .setNegativeButton("Close", null)
 
@@ -2360,29 +2385,13 @@ class MainActivity : ComponentActivity() {
 
         heading("Payment method")
 
-        button(
-            if (payment == "COD")
-                "✓ Cash on Delivery"
-            else
-                "Cash on Delivery"
-        ) {
-
+        button("✓ Cash on Delivery") {
             payment = "COD"
-
-            render()
-        }
-
-        button(
-            if (payment == "ONLINE") "✓ Online payment" else "Online payment"
-        ) {
-
-            payment = "ONLINE"
-
             render()
         }
 
         text(
-            "Cash on Delivery is available for this order.",
+            "Pay in cash when your order is delivered.",
             content,
             13f,
             grey
@@ -2936,7 +2945,7 @@ class MainActivity : ComponentActivity() {
         text("GRAM SETU DELIVERY", card, 13f, green, true)
         text(order.optString("id"), card, 18f, dark, true)
         text("Delivery address: " + order.optString("address"), card)
-        text("Tracking preview only. Live rider GPS, dispatch and delivery updates are not connected in this offline build.", card, 14f, red, true)
+        text("Order progress is shown below. Live rider location and dispatch updates are not available yet.", card, 14f, grey)
         val stages = listOf("Order placed", "Order confirmed", "Preparing your items", "Ready for dispatch", "Out for delivery", "Delivered")
         stages.forEachIndexed { index, stage ->
             val marker = if (index == 0) "●" else "○"
@@ -3059,7 +3068,7 @@ class MainActivity : ComponentActivity() {
 
             appendLine()
 
-            appendLine("No actual payment or delivery.")
+            appendLine("Payment method: Cash on Delivery")
         }
     }
 
@@ -3698,6 +3707,39 @@ class MainActivity : ComponentActivity() {
 
         return (value * resources.displayMetrics.density)
             .toInt()
+    }
+
+    private fun categoryImage(name: String): String {
+        val query = when {
+            name.contains("Fruit", true) || name.contains("Vegetable", true) -> "fresh fruits vegetables"
+            name.contains("Dairy", true) -> "milk dairy products"
+            name.contains("Grocery", true) -> "grocery staples rice pulses"
+            name.contains("Snack", true) -> "snacks beverages"
+            name.contains("Beauty", true) || name.contains("Personal", true) -> "beauty personal care"
+            name.contains("Electronics", true) || name.contains("Mobile", true) -> "electronics gadgets"
+            name.contains("Fashion", true) || name.contains("Footwear", true) -> "fashion shoes clothing"
+            name.contains("Pet", true) -> "pet supplies dog cat"
+            else -> name.lowercase(Locale.ROOT).replace("&", " ").replace(" ", ",")
+        }
+        return "https://loremflickr.com/800/500/$query?lock=${name.hashCode().toUInt()}"
+    }
+
+    private fun photo(parent: LinearLayout, url: String, height: Int, width: Int): ImageView {
+        val image = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundResource(R.drawable.card)
+            clipToOutline = true
+            contentDescription = "Product image"
+            load(url) {
+                crossfade(true)
+                placeholder(android.R.drawable.ic_menu_gallery)
+                error(android.R.drawable.ic_menu_report_image)
+            }
+        }
+        val params = LinearLayout.LayoutParams(width, dp(height))
+        params.setMargins(0, dp(4), 0, dp(10))
+        parent.addView(image, params)
+        return image
     }
 
     private fun panel(
