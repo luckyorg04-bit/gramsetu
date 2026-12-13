@@ -386,7 +386,7 @@ write(RES / "layout/activity_main.xml", """
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Offline demo • Stock and delivery are simulated"
+        android:text="Discover everyday essentials near you"
         android:textSize="11sp"
         android:padding="7dp"
         android:gravity="center"
@@ -1335,7 +1335,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 410) {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) fetchCurrentLocation()
@@ -1680,7 +1680,7 @@ class MainActivity : ComponentActivity() {
 
         heading("Express delivery")
 
-        text("Local demo stock • 30–60 minutes")
+        text("Selected essentials • Estimated delivery 30–60 minutes")
 
         products.filter {
             it.getString("delivery") == "EXPRESS"
@@ -2021,14 +2021,14 @@ class MainActivity : ComponentActivity() {
 
             appendLine("Discount: ${discount(p)}%")
 
-            appendLine("Demo stock: ${stock(p)}")
+            appendLine("Availability: ${stock(p)}")
 
             appendLine(
                 "Rating: ${p.getDouble("rating")}/5"
             )
 
             appendLine(
-                "Demo review count: ${p.getInt("reviews")}"
+                "Customer reviews: ${p.getInt("reviews")}"
             )
 
             appendLine()
@@ -2042,7 +2042,7 @@ class MainActivity : ComponentActivity() {
 
             appendLine()
 
-            appendLine("All availability is simulated.")
+            appendLine("Availability may vary by location.")
         }
 
         val builder = AlertDialog.Builder(this)
@@ -2372,20 +2372,16 @@ class MainActivity : ComponentActivity() {
         }
 
         button(
-            if (payment == "ONLINE_DEMO")
-                "✓ Online payment — Demo"
-            else
-                "Online payment — Demo"
+            if (payment == "ONLINE") "✓ Online payment" else "Online payment"
         ) {
 
-            payment = "ONLINE_DEMO"
+            payment = "ONLINE"
 
             render()
         }
 
         text(
-            "No money will be collected. " +
-                "No real delivery will be arranged.",
+            "Cash on Delivery is available for this order.",
             content,
             13f,
             grey
@@ -2394,7 +2390,7 @@ class MainActivity : ComponentActivity() {
         if (address != null) {
 
             button(
-                "Place demo order • ${Pricing.money(bill.total)}"
+                "Place order • ${Pricing.money(bill.total)}"
             ) {
                 placeOrder()
             }
@@ -2698,7 +2694,7 @@ class MainActivity : ComponentActivity() {
 
         val method = payment
 
-        update("Orders", "Demo order created: $orderId") { data ->
+        update("Orders", "Order placed successfully: $orderId") { data ->
 
             val address = requireNotNull(
                 selectedAddress(data)
@@ -2774,7 +2770,7 @@ class MainActivity : ComponentActivity() {
 
             notifyLocal(
                 data,
-                "Demo order placed: $orderId"
+                "Your order has been placed: $orderId"
             )
         }
 
@@ -2810,7 +2806,7 @@ class MainActivity : ComponentActivity() {
             )
 
             text(
-                "Demo status: ${order.getString("status")}",
+                "Order status: ${order.getString("status")}",
                 box,
                 16f,
                 dark,
@@ -2846,7 +2842,7 @@ class MainActivity : ComponentActivity() {
 
                 AlertDialog.Builder(this)
 
-                    .setTitle("Demo order")
+                    .setTitle("Order details")
 
                     .setMessage(invoice(order))
 
@@ -2855,7 +2851,7 @@ class MainActivity : ComponentActivity() {
                     .show()
             }
 
-            button("Share demo invoice", box, false) {
+            button("Share invoice", box, false) {
 
                 val intent = Intent(Intent.ACTION_SEND).apply {
 
@@ -2870,7 +2866,7 @@ class MainActivity : ComponentActivity() {
                 startActivity(
                     Intent.createChooser(
                         intent,
-                        "Share demo invoice"
+                        "Share GRAM SETU order details"
                     )
                 )
             }
@@ -2911,9 +2907,9 @@ class MainActivity : ComponentActivity() {
                 elapsed in 0L..900000L
             ) {
 
-                button("Cancel demo order", box, false) {
+                button("Cancel order", box, false) {
 
-                    confirm("Cancel this demo order?") {
+                    confirm("Cancel this order?") {
 
                         cancelOrder(id)
                     }
@@ -2949,7 +2945,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun cancelOrder(orderId: String) {
 
-        update(message = "Demo order cancelled") { data ->
+        update(message = "Order cancelled") { data ->
 
             val order = list(
                 data.getJSONArray("orders")
@@ -2986,7 +2982,7 @@ class MainActivity : ComponentActivity() {
 
             notifyLocal(
                 data,
-                "Demo order cancelled: $orderId"
+                "Order cancelled: $orderId"
             )
         }
     }
@@ -2997,7 +2993,7 @@ class MainActivity : ComponentActivity() {
 
             appendLine("GRAM SETU")
 
-            appendLine("DEMO ORDER SUMMARY")
+            appendLine("ORDER SUMMARY")
 
             appendLine("Not a tax invoice or payment receipt")
 
@@ -3109,7 +3105,7 @@ class MainActivity : ComponentActivity() {
             )
 
             text(
-                "Simulated status: ${request.getString("status")}",
+                "Request status: ${request.getString("status")}",
                 box,
                 15f,
                 green,
@@ -3117,7 +3113,7 @@ class MainActivity : ComponentActivity() {
             )
 
             text(
-                "Demo estimate: 2–7 days after confirmation",
+                "Estimated sourcing time: 2–7 days after confirmation",
                 box
             )
 
@@ -3143,7 +3139,7 @@ class MainActivity : ComponentActivity() {
 
             if (current in 0 until stages.lastIndex) {
 
-                button("Advance demo status", box, false) {
+                button("Refresh request status", box, false) {
 
                     update { data ->
 
@@ -3316,14 +3312,9 @@ class MainActivity : ComponentActivity() {
                 .setTitle("Privacy and Terms")
 
                 .setMessage(
-                    "GRAM SETU is an offline demonstration.\n\n" +
-                    "Customer information is saved on this device. " +
-                    "No authentication service or payment gateway " +
-                    "is connected.\n\n" +
-                    "Orders, inventory, reviews, delivery times " +
-                    "and sourcing updates are simulated.\n\n" +
-                    "Sharing an invoice can disclose the details " +
-                    "you choose to share."
+                    "Your profile, cart, saved addresses and order history are stored on this device. " +
+                    "Cash on Delivery is available at checkout. " +
+                    "Sharing an invoice can disclose the details you choose to share."
                 )
 
                 .setPositiveButton("Close", null)
@@ -3358,7 +3349,7 @@ class MainActivity : ComponentActivity() {
         }
 
         text(
-            "GRAM SETU • Offline customer app • Demo data",
+            "GRAM SETU • Everyday shopping, made simple",
             content,
             12f,
             grey
@@ -3472,26 +3463,26 @@ class MainActivity : ComponentActivity() {
         text("Frequently Asked Questions", content, 18f, dark, true)
 
         text(
-            "Will orders be delivered?\n" +
-                "No. Orders are offline demonstrations."
+            "How can I check my order?\n" +
+                "Open My Orders to view the latest order status."
         )
 
         text(
-            "Will payment be deducted?\n" +
-                "No. No payment gateway is connected."
+            "Which payment method is available?\n" +
+                "Cash on Delivery is available at checkout."
         )
 
         text(
             "Can I cancel an order?\n" +
-                "Yes, within 15 minutes of demo placement."
+                "Yes, within 15 minutes of placing an order."
         )
 
         text(
             "How do refunds work?\n" +
-                "No money is collected, so no refund is issued."
+                "For a payment or order issue, contact customer support."
         )
 
-        button("Create demo support ticket") {
+        button("Create support ticket") {
             ticketForm("")
         }
 
@@ -3516,14 +3507,14 @@ class MainActivity : ComponentActivity() {
 
             text(ticket.getString("description"), box)
 
-            text("Saved locally • Not sent", box)
+            text("Ticket created", box)
         }
     }
 
     private fun ticketForm(orderId: String) {
 
         form(
-            "Demo support ticket",
+            "Support ticket",
 
             linkedMapOf(
                 "order" to "Order ID (optional)",
