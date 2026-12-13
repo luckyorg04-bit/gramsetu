@@ -1047,8 +1047,25 @@ for product_id, query, results in search_results:
     product = next(item for item in products if item["id"] == product_id)
     chosen, image_bytes = choose_and_download(results, product["name"], used_image_ids)
     if chosen is None:
-        alternate = search_candidates(product["name"] + " " + product["category"])
-        chosen, image_bytes = choose_and_download(alternate, product["name"], used_image_ids)
+        # Search several specific product/category phrases and query Commons directly.
+        # This handles Openverse throttling and products with uncommon catalogue names.
+        search_phrases = [
+            product["name"] + " " + product["subcategory"],
+            product["name"] + " product photo",
+            product["subcategory"] + " " + product["category"],
+            product["name"].replace("  ", " ")
+        ]
+        for phrase in search_phrases:
+            try:
+                alternate = search_candidates(phrase)
+                chosen, image_bytes = choose_and_download(alternate, product["name"], used_image_ids)
+                if chosen is None:
+                    alternate = wikimedia_search(phrase)
+                    chosen, image_bytes = choose_and_download(alternate, product["name"], used_image_ids)
+                if chosen is not None:
+                    break
+            except Exception as error:
+                print("Image fallback search failed:", product["id"], phrase, str(error)[:160])
     if chosen is None:
         missing_images.append(product["name"])
         continue
