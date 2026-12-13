@@ -138,6 +138,7 @@ write(MAIN / "AndroidManifest.xml", """
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:allowBackup="false"
@@ -385,16 +386,6 @@ write(RES / "layout/activity_main.xml", """
             android:backgroundTint="#FFFFFF"/>
 
     </LinearLayout>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Discover everyday essentials near you"
-        android:textSize="11sp"
-        android:padding="7dp"
-        android:gravity="center"
-        android:textColor="#075E3B"
-        android:background="#E6F6EB"/>
 
     <EditText
         android:id="@+id/search"
@@ -1625,12 +1616,9 @@ class MainActivity : ComponentActivity() {
         cartButton.text = "Cart ($count)"
 
         addressLabel.text = selectedAddress()?.let {
-
-            it.optString("area") +
-                ", " + it.optString("city") + " ▼"
-
-        } ?: if (gpsSummary.isNotBlank()) gpsSummary + " ▼"
-            else "Select delivery address ▼"
+            "Deliver to " + it.optString("area") +
+                ", " + it.optString("city") + "  ▾"
+        } ?: "Add delivery address  ▾"
 
         search.visibility = if (
             page in listOf("Home", "Search", "Category")
@@ -1737,10 +1725,6 @@ class MainActivity : ComponentActivity() {
             14f,
             Color.WHITE
         )
-
-        button("Use my current location", banner, false) {
-            fetchCurrentLocation()
-        }
 
         photo(content, categoryImage("Grocery & Staples"), 176, LinearLayout.LayoutParams.MATCH_PARENT)
 
@@ -3241,23 +3225,22 @@ class MainActivity : ComponentActivity() {
 
         val profile = state.getJSONObject("profile")
 
-        heading("My Profile")
+        heading("My Account")
 
-        val box = panel()
-
+        val hero = panel()
         text(
-            profile.optString("name", "Guest Customer"),
-            box,
-            21f,
-            green,
-            true
+            profile.optString("name").ifBlank { "Welcome to GRAM SETU" },
+            hero, 22f, green, true
         )
+        text(
+            profile.optString("mobile").ifBlank { "Add your mobile number" },
+            hero, 14f, grey
+        )
+        if (profile.optString("email").isNotBlank()) {
+            text(profile.optString("email"), hero, 13f, grey)
+        }
 
-        text(profile.optString("mobile"), box)
-
-        text(profile.optString("email"), box)
-
-        button("Edit profile", box) {
+        button("Edit personal details", hero) {
 
             form(
                 "Customer profile",
@@ -3290,48 +3273,22 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        button("My Orders") {
-            go("Orders")
-        }
-
-        button("Saved Addresses") {
-
-            addressReturn = "Profile"
-
-            go("Addresses")
-        }
-
-        button("My Wishlist") {
-            go("Wishlist")
-        }
-
-        button("Saved for Later") {
-            go("SavedItems")
-        }
-
-        button("My Product Requests") {
-            go("Requests")
-        }
-
-        button("Coupons and Offers") {
-            go("Coupons")
-        }
-
-        button("Notifications") {
-            go("Notifications")
-        }
-
-        button("Help and Support") {
-            go("Support")
-        }
-
-        button("Frequently Asked Questions", content, false) {
-            go("FAQ")
-        }
-
-        button("Privacy and Terms", content, false) {
-            go("Privacy")
-        }
+        profileSection("SHOPPING", listOf(
+            "My Orders" to "Orders",
+            "Saved Addresses" to "Addresses",
+            "My Wishlist" to "Wishlist",
+            "Saved for Later" to "SavedItems",
+            "My Product Requests" to "Requests"
+        ))
+        profileSection("OFFERS & UPDATES", listOf(
+            "Coupons and Offers" to "Coupons",
+            "Notifications" to "Notifications"
+        ))
+        profileSection("HELP & INFORMATION", listOf(
+            "Help and Support" to "Support",
+            "Frequently Asked Questions" to "FAQ",
+            "Privacy and Terms" to "Privacy"
+        ))
 
         button("Delete local account data", content, false) {
 
@@ -3365,6 +3322,42 @@ class MainActivity : ComponentActivity() {
             12f,
             grey
         )
+    }
+
+    private fun profileSection(title: String, entries: List<Pair<String, String>>) {
+        val card = panel()
+        text(title, card, 12f, grey, true)
+        entries.forEach { (label, destination) ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(12), dp(4), dp(12))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (destination == "Addresses") addressReturn = "Profile"
+                    go(destination)
+                }
+            }
+            TextView(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(dark)
+                setTypeface(null, Typeface.MEDIUM)
+                item.addView(this, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            TextView(this).apply {
+                text = "›"
+                textSize = 24f
+                setTextColor(grey)
+                item.addView(this)
+            }
+            card.addView(item)
+            View(this).apply {
+                setBackgroundColor(Color.parseColor("#EDF2EE"))
+                card.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
+            }
+        }
     }
 
     private fun privacyPage() {
