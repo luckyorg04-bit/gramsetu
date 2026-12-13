@@ -1644,6 +1644,7 @@ class MainActivity : ComponentActivity() {
             "Search" -> searchResults()
             "ProductDetails" -> productDetails()
             "Wishlist" -> wishlist()
+            "SavedItems" -> savedItems()
             "Cart" -> cartScreen(false)
             "Checkout" -> cartScreen(true)
             "Addresses" -> addresses()
@@ -2151,7 +2152,7 @@ class MainActivity : ComponentActivity() {
                 go("Home")
             }
 
-            savedItems()
+            button("View saved for later") { go("SavedItems") }
 
             return
         }
@@ -2305,7 +2306,7 @@ class MainActivity : ComponentActivity() {
                 go("Checkout")
             }
 
-            savedItems()
+            button("View saved for later") { go("SavedItems") }
 
             return
         }
