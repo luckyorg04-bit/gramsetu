@@ -1,0 +1,133 @@
+```yaml
+name: GRAM SETU - Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - generate.py
+      - .github/workflows/build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    name: Generate and Build GRAM SETU
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate Android source code
+        run: |
+          python generate.py
+
+      - name: Verify catalog
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          products = json.loads(
+              Path(
+                  "app/src/main/assets/products.json"
+              ).read_text(encoding="utf-8")
+          )
+
+          assert len(products) == 560
+
+          assert len({
+              p["id"] for p in products
+          }) == 560
+
+          assert len({
+              p["category"] for p in products
+          }) == 20
+
+          assert all(
+              0 < p["price"] <= p["mrp"]
+              for p in products
+          )
+
+          print("Catalog validation passed")
+          PY
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: |
+          sdkmanager \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+      - name: Configure Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Generate Gradle wrapper
+        run: |
+          gradle wrapper --gradle-version 8.9
+
+      - name: Package source code
+        run: |
+          zip -r GRAM-SETU-SOURCE.zip \
+            app/src \
+            app/build.gradle.kts \
+            build.gradle.kts \
+            settings.gradle.kts \
+            gradle.properties \
+            gradlew \
+            gradlew.bat \
+            gradle \
+            generate.py
+
+      - name: Upload Android source
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRAM-SETU-SOURCE
+          path: GRAM-SETU-SOURCE.zip
+          retention-days: 30
+
+      - name: Compile Android application
+        run: |
+          ./gradlew :app:assembleDebug \
+            --stacktrace \
+            --no-daemon
+
+      - name: Prepare APK
+        run: |
+          mkdir -p output
+
+          cp app/build/outputs/apk/debug/app-debug.apk \
+            output/GRAM-SETU.apk
+
+          sha256sum output/GRAM-SETU.apk \
+            > output/SHA256SUMS.txt
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GRAM-SETU-APK
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
+```
