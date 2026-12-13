@@ -2200,6 +2200,11 @@ class MainActivity : ComponentActivity() {
         text("★ " + p.getDouble("rating") + "  (" + p.getInt("reviews") + " reviews)", hero, 13f, grey)
         text(p.getString("description"), hero, 15f, dark)
         text("Brand: " + p.getString("brand"), hero)
+        p.optJSONObject("imageAttribution")?.let { credit ->
+            text("Photo credit: " + credit.optString("creator", "Open-license contributor"), hero, 10f, grey)
+            text(credit.optString("imageTitle") + " • " + credit.optString("license"), hero, 9f, grey)
+            text(credit.optString("sourceUrl"), hero, 9f, grey)
+        }
         text("Category: " + p.getString("category") + " / " + p.getString("subcategory"), hero)
         text("Pack size: " + p.getString("unit"), hero)
         text("Delivery: " + p.getString("eta"), hero, 14f, green, true)
