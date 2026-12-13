@@ -920,20 +920,17 @@ def wikimedia_search(query):
     return results
 
 def search_candidates(query):
-    last_error = None
-    for attempt in range(9):
-        try:
-            return openverse_search(query)
-        except Exception as error:
-            last_error = error
-            if isinstance(error, HTTPError) and error.code == 429:
-                retry_after = error.headers.get("Retry-After")
-                delay = int(retry_after) if retry_after and retry_after.isdigit() else 60
-            else:
-                delay = min(30, 2 ** attempt)
-            print(f"Image search retry for {query}: waiting {delay}s")
-            time.sleep(delay)
-    raise RuntimeError(f"Openverse search failed for {query}: {last_error}")
+    try:
+        results = openverse_search(query)
+        if results:
+            return results
+    except HTTPError as error:
+        if error.code != 429:
+            raise
+        print("Openverse rate limit; switching to Wikimedia Commons:", query)
+    except Exception as error:
+        print("Openverse search unavailable; switching image source:", str(error)[:120])
+    return wikimedia_search(query)
 
 def image_tokens(value):
     return {token.lower() for token in re.findall(r"[a-z0-9]+", value) if len(token) > 2}
@@ -952,7 +949,7 @@ def fetch_candidate_image(item):
     errors = []
     image_id = item.get("id", "")
     urls = []
-    if image_id:
+    if image_id and item.get("provider") != "commons":
         urls.append("https://api.openverse.org/v1/images/" + image_id + "/thumb/?compressed=true")
     for value in (item.get("thumbnail"), item.get("url")):
         if value and value not in urls:
