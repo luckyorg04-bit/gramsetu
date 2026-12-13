@@ -959,12 +959,18 @@ def choose_and_download(results, query, used_ids):
     ranked.sort(key=lambda pair: pair[0], reverse=True)
     for _, item in ranked:
         try:
-            return item, fetch_candidate_image(item)
+            image_bytes = fetch_candidate_image(item)
+            digest = hashlib.sha256(image_bytes).hexdigest()
+            if digest in used_image_hashes:
+                continue
+            used_image_hashes.add(digest)
+            return item, image_bytes
         except Exception:
             continue
     return None, None
 
 used_image_ids = set()
+used_image_hashes = set()
 category_image_metadata = {}
 for category in targets:
     results = search_candidates(category)
@@ -1029,6 +1035,8 @@ if len(list(category_assets.glob("*.jpg"))) != len(targets):
     raise RuntimeError("Category image asset count does not match the category catalogue.")
 if len(used_image_ids) != len(products) + len(targets):
     raise RuntimeError("Duplicate image IDs detected in the catalogue.")
+if len(used_image_hashes) != len(products) + len(targets):
+    raise RuntimeError("Duplicate image files detected in the catalogue.")
 
 write(ASSETS / "products.json", json.dumps(products, ensure_ascii=False, separators=(",", ":")))
 write(ASSETS / "image_attributions.json", json.dumps({
