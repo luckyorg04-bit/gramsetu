@@ -2399,48 +2399,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun couponDialog() {
-
-        val field = EditText(this).apply {
-
-            hint = "WELCOME10"
-
-            setText(activeCoupon)
-
-            isSingleLine = true
+        form(
+            "Apply a coupon",
+            linkedMapOf("code" to "Enter coupon code"),
+            JSONObject().put("code", activeCoupon)
+        ) { result ->
+            val code = result.optString("code").trim().uppercase(Locale.ROOT)
+            calculateBill(state, code)
+            activeCoupon = code
+            go("Cart")
+            toast("Coupon applied")
         }
-
-        AlertDialog.Builder(this)
-
-            .setTitle("Apply coupon")
-
-            .setMessage(
-                "WELCOME10 • GRAM20 • FIRSTORDER • SAVE50"
-            )
-
-            .setView(field)
-
-            .setNegativeButton("Cancel", null)
-
-            .setPositiveButton("Apply") { _, _ ->
-
-                val code = field.text.toString()
-                    .trim().uppercase(Locale.ROOT)
-
-                try {
-
-                    calculateBill(state, code)
-
-                    activeCoupon = code
-
-                    render()
-
-                } catch (e: Exception) {
-
-                    toast(e.message ?: "Invalid coupon.")
-                }
-            }
-
-            .show()
     }
 
     private fun selectedAddress(
