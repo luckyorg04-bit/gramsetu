@@ -873,7 +873,7 @@ def openverse_search(query):
     }
     url = "https://api.openverse.org/v1/images/?" + urlencode(params)
     request = Request(url, headers={"User-Agent": "GRAM-SETU-Catalog/1.0"})
-    with urlopen(request, timeout=35) as response:
+    with urlopen(request, timeout=18) as response:
         payload = json.loads(response.read().decode("utf-8"))
     return payload.get("results", [])
 
@@ -892,9 +892,9 @@ def image_tokens(value):
 
 def fetch_image_bytes(url):
     request = Request(url, headers={"User-Agent": "GRAM-SETU-Catalog/1.0"})
-    with urlopen(request, timeout=35) as response:
-        data = response.read(2_500_001)
-    if len(data) < 2500 or len(data) > 2_500_000:
+    with urlopen(request, timeout=12) as response:
+        data = response.read(1_500_001)
+    if len(data) < 2500 or len(data) > 1_500_000:
         raise ValueError("Image size outside allowed range")
     if not data.startswith((bytes([255, 216]), bytes([137]) + b"PNG", b"RIFF", b"GIF8")):
         raise ValueError("Unsupported image content")
@@ -910,12 +910,11 @@ def fetch_candidate_image(item):
         if value and value not in urls:
             urls.append(value)
     for image_url in urls:
-        for attempt in range(3):
+        for attempt in range(1):
             try:
                 return fetch_image_bytes(image_url)
             except Exception as error:
                 errors.append(str(error))
-                time.sleep(1 + attempt)
     raise RuntimeError("No downloadable image URL: " + "; ".join(errors[-3:]))
 
 def choose_candidate(results, query, used_ids):
@@ -957,7 +956,7 @@ def choose_and_download(results, query, used_ids):
         score = len(wanted.intersection(searchable)) / max(1, len(wanted))
         ranked.append((score, item))
     ranked.sort(key=lambda pair: pair[0], reverse=True)
-    for _, item in ranked:
+    for _, item in ranked[:8]:
         try:
             image_bytes = fetch_candidate_image(item)
             digest = hashlib.sha256(image_bytes).hexdigest()
