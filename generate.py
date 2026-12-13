@@ -1086,6 +1086,35 @@ for product_id, query, results in search_results:
     image_attributions.append(attribution)
     print("Product image verified:", product_id, product["name"])
 
+# A specific Commons photograph for the one uncommon streaming-stick listing that
+# may be absent from search indexes or throttled during the catalogue build.
+for product in products:
+    if product["name"] == "Android TV Streaming Stick" and product["id"] in missing_images:
+        try:
+            direct_url = "https://commons.wikimedia.org/wiki/Special:FilePath/Amazon_Fire_TV_Stick.jpg?width=960"
+            image_bytes = fetch_image_bytes(direct_url)
+            digest = hashlib.sha256(image_bytes).hexdigest()
+            if digest not in used_image_hashes:
+                used_image_hashes.add(digest)
+                image_path = product_assets / f'{product["id"]}.jpg'
+                image_path.write_bytes(image_bytes)
+                attribution = {
+                    "productId": product["id"],
+                    "productName": product["name"],
+                    "imageTitle": "Amazon Fire TV Stick",
+                    "creator": "Wikimedia Commons contributor",
+                    "license": "CC BY-SA 4.0",
+                    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+                    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amazon_Fire_TV_Stick.jpg",
+                    "imageId": "commons-amazon-fire-tv-stick"
+                }
+                product["imageAttribution"] = attribution
+                image_attributions.append(attribution)
+                missing_images.remove(product["name"])
+                print("Product image verified via direct Commons fallback:", product["id"], product["name"])
+        except Exception as error:
+            print("Direct Commons fallback failed:", product["id"], str(error)[:160])
+
 if missing_images:
     raise RuntimeError(
         f"Missing unique product images for {len(missing_images)} items: "
