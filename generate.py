@@ -3302,6 +3302,10 @@ class MainActivity : ComponentActivity() {
             go("Wishlist")
         }
 
+        button("Saved for Later") {
+            go("SavedItems")
+        }
+
         button("My Product Requests") {
             go("Requests")
         }
@@ -3316,6 +3320,10 @@ class MainActivity : ComponentActivity() {
 
         button("Help and Support") {
             go("Support")
+        }
+
+        button("Frequently Asked Questions", content, false) {
+            go("FAQ")
         }
 
         button("Privacy and Terms", content, false) {
@@ -3554,8 +3562,9 @@ class MainActivity : ComponentActivity() {
             }
 
             result.put("id", "GST-" + UUID.randomUUID())
+            result.put("created", System.currentTimeMillis())
 
-            update("Support", "Ticket saved locally") {
+            update("Support", "Ticket saved locally")
 
                 it.getJSONArray("tickets").put(result)
             }
@@ -3616,6 +3625,7 @@ class MainActivity : ComponentActivity() {
                 inputs.forEach { (key, field) ->
                     result.put(key, field.text.toString().trim())
                 }
+                page = formReturnPage
                 formSubmit?.invoke(result)
             } catch (e: Exception) {
                 toast(e.message ?: "Check your information.")
