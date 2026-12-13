@@ -869,8 +869,6 @@ def openverse_search(query):
         "q": query,
         "page_size": 20,
         "license": "cc0,pdm,by,by-sa",
-        "category": "photograph",
-        "size": "medium",
         "mature": "false"
     }
     url = "https://api.openverse.org/v1/images/?" + urlencode(params)
@@ -930,7 +928,7 @@ def choose_candidate(results, query, used_ids):
 used_image_ids = set()
 category_image_metadata = {}
 for category in targets:
-    results = search_candidates(category + " category product photograph")
+    results = search_candidates(category)
     chosen = choose_candidate(results, category, used_image_ids)
     if chosen is None:
         raise RuntimeError(f"No distinct category photograph found for {category}")
@@ -948,7 +946,7 @@ for category in targets:
     print("Category image verified:", category)
 
 def product_search_task(product):
-    query = product["name"] + " " + product["subcategory"] + " product photograph"
+    query = product["name"]
     return product["id"], query, search_candidates(query)
 
 with ThreadPoolExecutor(max_workers=2) as executor:
@@ -960,7 +958,7 @@ for product_id, query, results in search_results:
     product = next(item for item in products if item["id"] == product_id)
     chosen = choose_candidate(results, product["name"], used_image_ids)
     if chosen is None:
-        alternate = search_candidates(product["name"] + " " + product["category"] + " photograph")
+        alternate = search_candidates(product["name"] + " " + product["category"])
         chosen = choose_candidate(alternate, product["name"], used_image_ids)
     if chosen is None:
         missing_images.append(product["name"])
