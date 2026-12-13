@@ -3456,58 +3456,61 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun support() {
-
         heading("Help and Support")
-
-        text("Frequently Asked Questions", content, 18f, dark, true)
-
-        text(
-            "How can I check my order?\n" +
-                "Open My Orders to view the latest order status."
-        )
-
-        text(
-            "Which payment method is available?\n" +
-                "Cash on Delivery is available at checkout."
-        )
-
-        text(
-            "Can I cancel an order?\n" +
-                "Yes, within 15 minutes of placing an order."
-        )
-
-        text(
-            "How do refunds work?\n" +
-                "For a payment or order issue, contact customer support."
-        )
-
-        button("Create support ticket") {
-            ticketForm("")
-        }
-
-        heading("Ticket History")
-
-        val tickets = list(
-            state.getJSONArray("tickets")
-        ).reversed()
-
-        if (tickets.isEmpty()) {
-
-            text("No support tickets yet.")
-        }
-
+        val intro = panel()
+        text("How can we help?", intro, 21f, dark, true)
+        text("Browse help topics or create a support request.", intro, 13f, grey)
+        button("Browse frequently asked questions", intro) { go("FAQ") }
+        button("Create support ticket", intro, false) { ticketForm("") }
+        heading("Your support tickets")
+        val tickets = list(state.getJSONArray("tickets")).reversed()
+        if (tickets.isEmpty()) text("No support tickets yet.")
         tickets.forEach { ticket ->
-
             val box = panel()
-
-            text(ticket.getString("id"), box, 13f, green, true)
-
-            text(ticket.getString("issue"), box, 17f, dark, true)
-
-            text(ticket.getString("description"), box)
-
-            text("Ticket created", box)
+            text(ticket.optString("id"), box, 13f, green, true)
+            text(ticket.optString("issue"), box, 16f, dark, true)
+            text("Created " + date(ticket.optLong("created", System.currentTimeMillis())), box, 12f, grey)
+            button("View ticket", box, false) {
+                selectedTicketId = ticket.optString("id")
+                go("TicketDetails")
+            }
         }
+    }
+
+    private fun faq() {
+        heading("Frequently Asked Questions")
+        val faqs = listOf(
+            "How do I place an order?" to "Add products to your cart, choose a delivery address and place the order using Cash on Delivery.",
+            "Where can I see my order?" to "Open Profile, then My Orders. Select an order to view its details and order summary.",
+            "Can I cancel an order?" to "The current customer app allows cancellation within 15 minutes of placing an order.",
+            "Which payment methods are supported?" to "Cash on Delivery is the available checkout method. Online payment is not connected.",
+            "Can I request an item that is not listed?" to "Use Request Any Product to save the product name, quantity and specifications.",
+            "Is live rider tracking available?" to "Live rider location and dispatch integration are not connected."
+        )
+        faqs.forEach { (question, answer) ->
+            val box = panel()
+            text(question, box, 16f, dark, true)
+            text(answer, box, 14f, grey)
+        }
+        button("Contact support", content, false) { go("Support") }
+    }
+
+    private fun ticketDetails() {
+        val ticket = list(state.getJSONArray("tickets"))
+            .firstOrNull { it.optString("id") == selectedTicketId }
+        if (ticket == null) {
+            heading("Ticket not found")
+            button("Back to support") { go("Support") }
+            return
+        }
+        heading("Support ticket")
+        val box = panel()
+        text(ticket.optString("id"), box, 14f, green, true)
+        text(ticket.optString("issue"), box, 19f, dark, true)
+        text(ticket.optString("description"), box)
+        text("Order reference: " + ticket.optString("order", "Not provided"), box)
+        text("Status: Saved locally — awaiting support integration", box, 13f, grey)
+        button("Back to support", content, false) { go("Support") }
     }
 
     private fun ticketForm(orderId: String) {
