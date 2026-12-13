@@ -2766,17 +2766,14 @@ class MainActivity : ComponentActivity() {
                 go("Tracking")
             }
 
-            button("Order details", box) {
+            button("View order details", box) {
+                selectedOrderId = id
+                go("OrderDetails")
+            }
 
-                AlertDialog.Builder(this)
-
-                    .setTitle("Order details")
-
-                    .setMessage(invoice(order))
-
-                    .setPositiveButton("Close", null)
-
-                    .show()
+            button("View invoice", box, false) {
+                selectedOrderId = id
+                go("Invoice")
             }
 
             button("Share invoice", box, false) {
@@ -2848,6 +2845,88 @@ class MainActivity : ComponentActivity() {
                 ticketForm(id)
             }
         }
+    }
+
+    private fun selectedOrder(): JSONObject? {
+        return list(state.getJSONArray("orders"))
+            .firstOrNull { it.optString("id") == selectedOrderId }
+    }
+
+    private fun orderDetails() {
+        val order = selectedOrder()
+        if (order == null) {
+            heading("Order not found")
+            button("Back to orders") { go("Orders") }
+            return
+        }
+        heading("Order details")
+        val card = panel()
+        text(order.optString("id"), card, 17f, green, true)
+        text(date(order.optLong("created")), card)
+        text("Status: " + order.optString("status"), card, 16f, dark, true)
+        text("Delivery address", card, 14f, dark, true)
+        text(order.optString("address"), card)
+        heading("Items")
+        list(order.getJSONArray("items")).forEach { item ->
+            val product = productMap[item.optString("id")]
+            val itemCard = panel()
+            if (product != null) photo(itemCard, product.optString("imageAsset"), 130, LinearLayout.LayoutParams.MATCH_PARENT)
+            text(item.optString("name"), itemCard, 16f, dark, true)
+            text("Quantity: " + item.optInt("quantity"), itemCard)
+            text("Unit price: " + Pricing.money(item.optLong("price")), itemCard)
+            text(item.optString("eta"), itemCard)
+        }
+        text("Subtotal: " + Pricing.money(order.optLong("subtotal")), content)
+        text("Discount: " + Pricing.money(order.optLong("discount")), content)
+        text("Delivery: " + Pricing.money(order.optLong("deliveryFee")), content)
+        text("Platform fee: " + Pricing.money(order.optLong("platformFee")), content)
+        text("Total: " + Pricing.money(order.optLong("total")), content, 21f, green, true)
+        button("Open invoice") {
+            go("Invoice")
+        }
+        button("Track order", content, false) {
+            trackedOrderId = order.optString("id")
+            go("Tracking")
+        }
+        button("Back to orders", content, false) { go("Orders") }
+    }
+
+    private fun invoicePage() {
+        val order = selectedOrder()
+        if (order == null) {
+            heading("Invoice unavailable")
+            button("Back to orders") { go("Orders") }
+            return
+        }
+        heading("Order invoice")
+        val sheet = panel()
+        text("GRAM SETU", sheet, 24f, green, true)
+        text("ORDER SUMMARY", sheet, 14f, dark, true)
+        text("Order ID: " + order.optString("id"), sheet)
+        text(date(order.optLong("created")), sheet)
+        text("Status: " + order.optString("status"), sheet)
+        text("Bill to / Delivery address", sheet, 14f, dark, true)
+        text(order.optString("address"), sheet)
+        heading("Invoice line items")
+        list(order.getJSONArray("items")).forEach { item ->
+            text(item.optString("name") + " × " + item.optInt("quantity") + " — " +
+                Pricing.money(item.optLong("price") * item.optInt("quantity")), content)
+        }
+        text("Subtotal: " + Pricing.money(order.optLong("subtotal")), content)
+        text("Discount: " + Pricing.money(order.optLong("discount")), content)
+        text("Delivery fee: " + Pricing.money(order.optLong("deliveryFee")), content)
+        text("Platform fee: " + Pricing.money(order.optLong("platformFee")), content)
+        text("Grand total: " + Pricing.money(order.optLong("total")), content, 22f, green, true)
+        text("Payment method: Cash on Delivery", content)
+        text("Order summary only — not a GST tax invoice or payment receipt.", content, 12f, grey)
+        button("Share invoice") {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, invoice(order))
+            }
+            startActivity(Intent.createChooser(intent, "Share GRAM SETU invoice"))
+        }
+        button("Back to order details", content, false) { go("OrderDetails") }
     }
 
     private fun tracking() {
