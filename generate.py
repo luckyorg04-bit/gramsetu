@@ -888,9 +888,9 @@ CATEGORY_IMAGE_URLS = {
     D: "https://www.purityprayag.com/cdn/shop/collections/Dairy_-_cover_pic.png?v=1770632694",
     G: "https://www.theinternationalfoodstore.com/cdn/shop/files/Basket1_1024x1024%402x.png?v=1769657892",
     S: "https://buymotesmart.com/uploads/category/1777642362Snacks%20%26%20Munchies_thumb.png",
-    B: "https://www.anantsarthi.com/images/services/FMCG.png",
+    B: "https://www.zipgro.in/cdn/shop/collections/rn-image_picker_lib_temp_39b6149b-d829-4783-8360-f5d81830c3c3.png?v=1769068789",
     P: "https://bazaarbandhu.com/assets/cat-personal-BFmqqD6v.png",
-    C: "https://mbeauty.be/cdn/shop/collections/tout-nos-articles.png?v=1777240294&width=900",
+    C: "https://www.rrmakeupproducts.com/cdn/shop/collections/beauty_products_in_cream_color_background.jpg?v=1735305982&width=900",
     H: "https://cdn.grofers.com/app/images/products/sliding_image/524652a.jpg",
     K: "https://vibrantindiafair.com/assets/assets/Images/imgData/kitchenware.jpg",
     E: "https://assets.zyrosite.com/cdn-cgi/image/format%3Dauto%2Cw%3D900%2Ch%3D700%2Cfit%3Dcontain%2Cf%3Djpeg/Awv8jKk3Rrs2BZgm/9964a202c67115b1f40714082848c312-m6L21qwX4ysQ7WzV.jpg",
@@ -901,8 +901,8 @@ CATEGORY_IMAGE_URLS = {
     T: "https://image.made-in-china.com/2f0j00fwkizotIvQcu/High-Quality-Electrical-Tool-Box-Household-Tool-Kit-Yellow-Set-Customized-Packing-Cordless-Power-Tools-Combo-Set-for-Woodworking.webp",
     R: "https://organicbazar.net/cdn/shop/collections/Bundles_Icon_organic_bazar_gardening_tools_fertilizers_grow_bags_seeds_bundles.png?v=1766987215",
     U: "https://blockandchisel.co.za/cdn/shop/files/main-road_2.jpg?v=1772617593&width=900",
-    N: "https://www.katestreasures15.co.uk/cdn/shop/collections/image_8.jpg?v=1775850125",
-    Y: "https://chinamall.co.ke/images/black-friday/products/product-stationery.webp",
+    N: "https://www.cleanideias.com/products/kit-escolar.jpg",
+    Y: "https://bikroymart.com.bd/storage/category/VxrvAE3i978NIo3edKVfHMliXpFnwYJRsaPKW8Ej.webp",
     Z: "https://imageproxy.wolt.com/assets/69a80c83e2de7f22b84d8245",
 }
 
