@@ -1144,6 +1144,7 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.Geocoder
 import android.os.Looper
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -1216,6 +1217,7 @@ class MainActivity : ComponentActivity() {
     private val pageHistory = mutableListOf<String>()
 
     private var gpsSummary = ""
+    private var currentLocationLabel = ""
     private var currentLocationLabel = ""
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -1360,7 +1362,25 @@ class MainActivity : ComponentActivity() {
 
         createNotificationChannel()
         loadStore()
-        requestNotificationPermissionIfNeeded()
+        requestInitialLocationOnce()
+    }
+
+    private fun requestInitialLocationOnce() {
+        val prefs = getSharedPreferences("gram_setu_location", MODE_PRIVATE)
+        currentLocationLabel = prefs.getString("label", "") ?: ""
+        if (prefs.getBoolean("asked", false)) {
+            requestNotificationPermissionIfNeeded()
+            return
+        }
+        prefs.edit().putBoolean("asked", true).apply()
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) {
+            fetchCurrentLocation()
+            requestNotificationPermissionIfNeeded()
+        } else {
+            locationPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
     }
 
     private fun createNotificationChannel() {
@@ -1389,7 +1409,8 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grants ->
         if (grants.values.any { it }) fetchCurrentLocation()
-        else toast("Location permission denied.")
+        else toast("Location permission denied. You can add an address manually.")
+        requestNotificationPermissionIfNeeded()
     }
 
     private fun fetchCurrentLocation() {
@@ -1403,9 +1424,8 @@ class MainActivity : ComponentActivity() {
             val manager = getSystemService(LOCATION_SERVICE) as LocationManager
             val listener = LocationListener { location ->
                 gpsSummary = String.format(Locale.US, "Current location %.5f, %.5f", location.latitude, location.longitude)
-                addressLabel.text = gpsSummary + " ▼"
                 thisLocationListener?.let { manager.removeUpdates(it) }
-                toast("Device location fetched. Add a delivery address before checkout.")
+                resolveLocationLabel(location.latitude, location.longitude)
             }
             thisLocationListener = listener
             val provider = when {
@@ -1417,7 +1437,7 @@ class MainActivity : ComponentActivity() {
             val last = manager.getLastKnownLocation(provider)
             if (last != null) {
                 gpsSummary = String.format(Locale.US, "Current location %.5f, %.5f", last.latitude, last.longitude)
-                addressLabel.text = gpsSummary + " ▼"
+                resolveLocationLabel(last.latitude, last.longitude)
             }
             manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
             toast("Fetching device location…")
@@ -1425,6 +1445,25 @@ class MainActivity : ComponentActivity() {
             toast("Location permission is required.")
         } catch (e: Exception) {
             toast("Unable to fetch location. Check device GPS.")
+        }
+    }
+
+    private fun resolveLocationLabel(latitude: Double, longitude: Double) {
+        lifecycleScope.launch {
+            val label = withContext(Dispatchers.IO) {
+                try {
+                    val geocoder = Geocoder(this@MainActivity, Locale.getDefault())
+                    @Suppress("DEPRECATION")
+                    val result = geocoder.getFromLocation(latitude, longitude, 1)
+                    val place = result?.firstOrNull()
+                    listOfNotNull(place?.subLocality, place?.locality ?: place?.subAdminArea, place?.adminArea)
+                        .filter { it.isNotBlank() }.distinct().joinToString(", ")
+                } catch (_: Exception) { "" }
+            }
+            currentLocationLabel = label.ifBlank { "Current location selected" }
+            getSharedPreferences("gram_setu_location", MODE_PRIVATE).edit().putString("label", currentLocationLabel).apply()
+            if (ready && page == "Home") render()
+            toast("Current location selected.")
         }
     }
 
