@@ -3675,7 +3675,9 @@ class MainActivity : ComponentActivity() {
         }
         button("Cancel", content, false) {
             selectCallback = null
-            go(selectReturnPage)
+            if (pageHistory.lastOrNull() == selectReturnPage) pageHistory.removeAt(pageHistory.lastIndex)
+            page = selectReturnPage
+            render()
         }
     }
 
