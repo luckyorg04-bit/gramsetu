@@ -1443,6 +1443,8 @@ class MainActivity : ComponentActivity() {
     private var sort = "Popular"
 
     private var deliveryFilter = "All"
+    private var deliverySlot = "As soon as possible"
+    private var deliveryInstructions = ""
 
     private var addressReturn = "Profile"
 
@@ -1668,6 +1670,10 @@ class MainActivity : ComponentActivity() {
 
             put("notifications", JSONArray())
 
+            put("compare", JSONArray())
+
+            put("productReviews", JSONArray())
+
             put("profile", JSONObject())
 
             put("defaultAddress", "")
@@ -1856,6 +1862,7 @@ class MainActivity : ComponentActivity() {
             }
             "Search" -> searchResults()
             "ProductDetails" -> productDetails()
+            "Compare" -> compareProducts()
             "Wishlist" -> wishlist()
             "SavedItems" -> savedItems()
             "Cart" -> cartScreen(false)
@@ -1964,6 +1971,18 @@ class MainActivity : ComponentActivity() {
         promoCard("Goodness in every day", "Milk, dairy and breakfast essentials", "Milk & Dairy", "Shop Dairy")
         promoCard("Care starts here", "Personal care and beauty essentials", "Personal Care", "Explore Care")
 
+        val recentlyViewed = recentlyViewedProducts()
+        if (recentlyViewed.isNotEmpty()) {
+            heading("Recently viewed")
+            productGrid(recentlyViewed.take(4))
+        }
+        val compareCount = compareIds().size
+        if (compareCount > 0) {
+            val compareCard = panel()
+            text("Compare products ($compareCount/4)", compareCard, 17f, dark, true)
+            text("Review specifications, price and availability side by side.", compareCard, 13f, grey)
+            button("Open comparison", compareCard) { go("Compare") }
+        }
         heading("Popular Products")
         productGrid(products.filter { it.optBoolean("bestSeller") }.take(8))
         heading("Quick delivery near you")
@@ -2028,6 +2047,16 @@ class MainActivity : ComponentActivity() {
     private fun searchResults() {
 
         val q = search.text.toString().trim()
+        if (q.length >= 2) rememberSearch(q)
+        val recent = recentSearches()
+        if (q.isBlank() && recent.isNotEmpty()) {
+            heading("Recent searches")
+            val recentRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            recent.take(5).forEach { term ->
+                button(term, recentRow, false) { search.setText(term); search.setSelection(search.text.length) }
+            }
+            content.addView(recentRow)
+        }
 
         heading(
             if (q.isEmpty()) "All Products"
@@ -2082,6 +2111,8 @@ class MainActivity : ComponentActivity() {
                 render()
             }
         }
+
+        button("Compare selected (${compareIds().size}/4)") { go("Compare") }
 
         button("Delivery: $deliveryFilter") {
 
@@ -2256,6 +2287,117 @@ class MainActivity : ComponentActivity() {
         go("ProductDetails")
     }
 
+    private fun compareIds(): MutableList<String> {
+        val raw = getSharedPreferences("gram_setu_commerce", MODE_PRIVATE).getString("compare_ids", "[]") ?: "[]"
+        return try {
+            val array = JSONArray(raw)
+            List(array.length()) { array.getString(it) }.filter { productMap.containsKey(it) }.toMutableList()
+        } catch (_: Exception) { mutableListOf() }
+    }
+
+    private fun saveCompareIds(ids: List<String>) {
+        val array = JSONArray()
+        ids.distinct().take(4).forEach { array.put(it) }
+        getSharedPreferences("gram_setu_commerce", MODE_PRIVATE).edit().putString("compare_ids", array.toString()).apply()
+    }
+
+    private fun toggleCompare(id: String) {
+        val ids = compareIds()
+        if (id in ids) ids.remove(id) else {
+            if (ids.size >= 4) { toast("Compare up to four products at a time."); return }
+            ids.add(id)
+        }
+        saveCompareIds(ids)
+        render()
+    }
+
+    private fun compareProducts() {
+        heading("Compare products")
+        val ids = compareIds()
+        if (ids.isEmpty()) {
+            text("Add products to comparison from their product pages.")
+            button("Browse products") { go("Search") }
+            return
+        }
+        text("Compare up to four products side by side.", content, 13f, grey)
+        val items = ids.mapNotNull { productMap[it] }
+        val rows = listOf(
+            "Product" to { p: JSONObject -> p.optString("name") },
+            "Brand" to { p: JSONObject -> p.optString("brand") },
+            "Category" to { p: JSONObject -> p.optString("category") },
+            "Price" to { p: JSONObject -> Pricing.money(p.optLong("price")) },
+            "MRP" to { p: JSONObject -> Pricing.money(p.optLong("mrp")) },
+            "Discount" to { p: JSONObject -> discount(p).toString() + "% OFF" },
+            "Pack / Unit" to { p: JSONObject -> p.optString("unit") },
+            "Rating" to { p: JSONObject -> "★ " + p.optDouble("rating") },
+            "Availability" to { p: JSONObject -> stock(p).toString() + " in stock" },
+            "Delivery" to { p: JSONObject -> p.optString("eta") },
+            "Description" to { p: JSONObject -> p.optString("description") }
+        )
+        rows.forEach { (label, value) ->
+            val card = panel()
+            text(label, card, 13f, green, true)
+            val line = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            items.forEach { p ->
+                val cell = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), dp(4), dp(5), dp(4)) }
+                if (label == "Product") photo(cell, p.optString("imageAsset"), 100, LinearLayout.LayoutParams.MATCH_PARENT)
+                text(value(p), cell, 12f, dark, label == "Product" || label == "Price")
+                line.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            }
+            card.addView(line)
+        }
+        items.forEach { p ->
+            val card = panel()
+            text(p.optString("name"), card, 15f, dark, true)
+            button("Remove from comparison", card, false) { toggleCompare(p.optString("id")) }
+            button("View product", card) { selectedProductId = p.optString("id"); go("ProductDetails") }
+        }
+        button("Clear comparison", content, false) { saveCompareIds(emptyList()); render() }
+        button("Continue shopping") { go("Search") }
+    }
+
+    private fun recordRecentlyViewed(id: String) {
+        val prefs = getSharedPreferences("gram_setu_commerce", MODE_PRIVATE)
+        val ids = try {
+            val array = JSONArray(prefs.getString("recent_ids", "[]") ?: "[]")
+            List(array.length()) { array.getString(it) }.toMutableList()
+        } catch (_: Exception) { mutableListOf() }
+        ids.remove(id)
+        ids.add(0, id)
+        val saved = JSONArray()
+        ids.take(12).forEach { saved.put(it) }
+        prefs.edit().putString("recent_ids", saved.toString()).apply()
+    }
+
+    private fun recentlyViewedProducts(): List<JSONObject> {
+        val prefs = getSharedPreferences("gram_setu_commerce", MODE_PRIVATE)
+        return try {
+            val array = JSONArray(prefs.getString("recent_ids", "[]") ?: "[]")
+            List(array.length()) { productMap[array.getString(it)] }.filterNotNull()
+        } catch (_: Exception) { emptyList() }
+    }
+
+    private fun rememberSearch(query: String) {
+        val prefs = getSharedPreferences("gram_setu_commerce", MODE_PRIVATE)
+        val terms = try {
+            val array = JSONArray(prefs.getString("recent_searches", "[]") ?: "[]")
+            List(array.length()) { array.getString(it) }.toMutableList()
+        } catch (_: Exception) { mutableListOf() }
+        terms.removeAll { it.equals(query, true) }
+        terms.add(0, query)
+        val saved = JSONArray()
+        terms.take(8).forEach { saved.put(it) }
+        prefs.edit().putString("recent_searches", saved.toString()).apply()
+    }
+
+    private fun recentSearches(): List<String> {
+        val prefs = getSharedPreferences("gram_setu_commerce", MODE_PRIVATE)
+        return try {
+            val array = JSONArray(prefs.getString("recent_searches", "[]") ?: "[]")
+            List(array.length()) { array.getString(it) }
+        } catch (_: Exception) { emptyList() }
+    }
+
     private fun productDetails() {
         val p = productMap[selectedProductId]
         if (p == null) {
@@ -2280,6 +2422,10 @@ class MainActivity : ComponentActivity() {
         text("Pack size: " + p.getString("unit"), hero)
         text("Delivery: " + p.getString("eta"), hero, 14f, green, true)
         text("Availability: " + stock(p) + " units", hero)
+        recordRecentlyViewed(p.getString("id"))
+        button(if (p.getString("id") in compareIds()) "Remove from comparison" else "Add to comparison", hero, false) {
+            toggleCompare(p.getString("id"))
+        }
         button("Add to cart", hero) {
             if (stock(p) > 0) changeQuantity(p.getString("id"), 1) else toast("Out of stock")
         }
@@ -2583,6 +2729,13 @@ class MainActivity : ComponentActivity() {
             go("Addresses")
         }
 
+        heading("Delivery preference")
+        button("Delivery time: $deliverySlot", content, false) {
+            select("Choose delivery preference", listOf("As soon as possible", "Morning (8 AM - 12 PM)", "Afternoon (12 PM - 4 PM)", "Evening (4 PM - 8 PM)")) { deliverySlot = it; render() }
+        }
+        button(if (deliveryInstructions.isBlank()) "Add delivery instructions" else "Edit delivery instructions", content, false) {
+            form("Delivery instructions", linkedMapOf("instructions" to "Gate, landmark or delivery note"), JSONObject().put("instructions", deliveryInstructions)) { result -> deliveryInstructions = result.optString("instructions"); render() }
+        }
         heading("Payment method")
 
         button("✓ Cash on Delivery") {
@@ -2942,6 +3095,8 @@ class MainActivity : ComponentActivity() {
                 put("coupon", coupon)
 
                 put("payment", method)
+                put("deliverySlot", deliverySlot)
+                put("deliveryInstructions", deliveryInstructions)
             }
 
             data.getJSONArray("orders").put(order)
@@ -3122,6 +3277,8 @@ class MainActivity : ComponentActivity() {
         text("Status: " + order.optString("status"), card, 16f, dark, true)
         text("Delivery address", card, 14f, dark, true)
         text(order.optString("address"), card)
+        text("Delivery preference: " + order.optString("deliverySlot", "As soon as possible"), card)
+        if (order.optString("deliveryInstructions").isNotBlank()) text("Delivery instructions: " + order.optString("deliveryInstructions"), card)
         heading("Items")
         list(order.getJSONArray("items")).forEach { item ->
             val product = productMap[item.optString("id")]
@@ -3161,6 +3318,8 @@ class MainActivity : ComponentActivity() {
         text("Order ID: " + order.optString("id"), sheet)
         text(date(order.optLong("created")), sheet)
         text("Status: " + order.optString("status"), sheet)
+        text("Delivery preference: " + order.optString("deliverySlot", "As soon as possible"), sheet)
+        if (order.optString("deliveryInstructions").isNotBlank()) text("Delivery instructions: " + order.optString("deliveryInstructions"), sheet)
         text("Bill to / Delivery address", sheet, 14f, dark, true)
         text(order.optString("address"), sheet)
         heading("Invoice line items")
