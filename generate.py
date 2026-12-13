@@ -1245,6 +1245,7 @@ class MainActivity : ComponentActivity() {
     private var selectedTicketId = ""
 
     private var formTitle = ""
+    private var formReturnPage = "Profile"
     private var formFields = linkedMapOf<String, String>()
     private var formExisting = JSONObject()
     private var formSubmit: ((JSONObject) -> Unit)? = null
@@ -1654,6 +1655,8 @@ class MainActivity : ComponentActivity() {
             "Requests" -> requests()
             "RequestDetails" -> requestDetails()
             "Support" -> support()
+            "FAQ" -> faq()
+            "TicketDetails" -> ticketDetails()
             "Coupons" -> coupons()
             "Notifications" -> notifications()
             "Form" -> formPage()
@@ -3557,6 +3560,7 @@ class MainActivity : ComponentActivity() {
         submit: (JSONObject) -> Unit
     ) {
         formTitle = title
+        formReturnPage = page
         formFields = LinkedHashMap(fields)
         formExisting = JSONObject(existing.toString())
         formSubmit = submit
@@ -3610,7 +3614,7 @@ class MainActivity : ComponentActivity() {
         }
         button("Cancel", content, false) {
             formSubmit = null
-            go("Profile")
+            go(formReturnPage)
         }
     }
 
