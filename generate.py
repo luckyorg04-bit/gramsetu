@@ -2453,6 +2453,35 @@ class MainActivity : ComponentActivity() {
                 it.getJSONObject("wishlist").put(p.getString("id"), true)
             }
         }
+        button("Share product", hero, false) {
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, p.optString("name") + " • " + Pricing.money(p.optLong("price")) + " on GRAM SETU")
+            }
+            startActivity(Intent.createChooser(share, "Share product"))
+        }
+        heading("Your reviews on this device")
+        val reviews = state.optJSONArray("productReviews") ?: JSONArray()
+        val ownReviews = List(reviews.length()) { reviews.optJSONObject(it) }
+            .filterNotNull().filter { it.optString("productId") == p.optString("id") }.reversed()
+        if (ownReviews.isEmpty()) text("You have not reviewed this product yet.", content, 13f, grey)
+        ownReviews.forEach { review ->
+            val reviewCard = panel()
+            text("★ " + review.optInt("rating") + "/5", reviewCard, 15f, green, true)
+            text(review.optString("review"), reviewCard, 14f, dark)
+            text(date(review.optLong("created")), reviewCard, 11f, grey)
+        }
+        button("Write a review", hero, false) {
+            form("Review this product", linkedMapOf("rating" to "Rating (1 to 5)", "review" to "Your feedback"), JSONObject().put("rating", "5")) { result ->
+                val rating = result.optString("rating").toIntOrNull() ?: 0
+                require(rating in 1..5) { "Rating must be from 1 to 5." }
+                require(result.optString("review").isNotBlank()) { "Enter your feedback." }
+                update(message = "Your review was saved on this device.") { data ->
+                    val savedReviews = data.optJSONArray("productReviews") ?: JSONArray().also { data.put("productReviews", it) }
+                    savedReviews.put(JSONObject().put("productId", p.optString("id")).put("rating", rating).put("review", result.optString("review")).put("created", System.currentTimeMillis()))
+                }
+            }
+        }
         button("Back to shopping", hero, false) { go("Search") }
     }
 
