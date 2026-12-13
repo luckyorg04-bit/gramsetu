@@ -1239,6 +1239,20 @@ class MainActivity : ComponentActivity() {
     private var gpsSummary = ""
 
     private var trackedOrderId = ""
+    private var selectedProductId = ""
+    private var selectedOrderId = ""
+    private var selectedRequestId = ""
+    private var selectedTicketId = ""
+
+    private var formTitle = ""
+    private var formFields = linkedMapOf<String, String>()
+    private var formExisting = JSONObject()
+    private var formSubmit: ((JSONObject) -> Unit)? = null
+
+    private var selectTitle = ""
+    private var selectOptions = listOf<String>()
+    private var selectReturnPage = "Home"
+    private var selectCallback: ((String) -> Unit)? = null
 
     private var category = ""
 
