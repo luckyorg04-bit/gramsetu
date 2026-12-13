@@ -4,6 +4,7 @@ import json
 import hashlib
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 from concurrent.futures import ThreadPoolExecutor
 import time
 import re
@@ -879,12 +880,18 @@ def openverse_search(query):
 
 def search_candidates(query):
     last_error = None
-    for attempt in range(4):
+    for attempt in range(9):
         try:
             return openverse_search(query)
         except Exception as error:
             last_error = error
-            time.sleep(2 ** attempt)
+            if isinstance(error, HTTPError) and error.code == 429:
+                retry_after = error.headers.get("Retry-After")
+                delay = int(retry_after) if retry_after and retry_after.isdigit() else 60
+            else:
+                delay = min(30, 2 ** attempt)
+            print(f"Image search retry for {query}: waiting {delay}s")
+            time.sleep(delay)
     raise RuntimeError(f"Openverse search failed for {query}: {last_error}")
 
 def image_tokens(value):
@@ -990,9 +997,10 @@ for category in targets:
 
 def product_search_task(product):
     query = product["name"]
+    time.sleep(1.2)
     return product["id"], query, search_candidates(query)
 
-with ThreadPoolExecutor(max_workers=2) as executor:
+with ThreadPoolExecutor(max_workers=1) as executor:
     search_results = list(executor.map(product_search_task, products))
 
 image_attributions = []
