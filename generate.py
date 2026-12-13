@@ -817,7 +817,7 @@ for category, subcategory, unit, delivery, entries in groups:
         products.append(product)
 
 
-assert len(products) == 560
+assert len(products) == 617
 
 assert len({
     p["id"] for p in products
@@ -2070,8 +2070,17 @@ class MainActivity : ComponentActivity() {
             (mrp - p.getLong("price")) / mrp
     }
 
+    private fun gridColumns(): Int {
+        val widthDp = resources.displayMetrics.widthPixels / resources.displayMetrics.density
+        return when {
+            widthDp >= 900f -> 4
+            widthDp >= 600f -> 3
+            else -> 2
+        }
+    }
+
     private fun productGrid(items: List<JSONObject>) {
-        items.chunked(2).forEach { pair ->
+        items.chunked(gridColumns()).forEach { pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
@@ -2086,7 +2095,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun categoryGrid(names: List<String>) {
-        names.chunked(2).forEach { pair ->
+        names.chunked(gridColumns()).forEach { pair ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             content.addView(row, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -3946,14 +3955,24 @@ class MainActivity : ComponentActivity() {
         params.setMargins(0, dp(4), 0, dp(10))
         parent.addView(image, params)
         if (assetPath.isNotBlank()) {
-            imageExecutor.execute {
-                try {
-                    val bitmap = assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
-                    if (bitmap != null) runOnUiThread {
-                        if (image.isAttachedToWindow) image.setImageBitmap(bitmap)
+            val cached = imageCache[assetPath]
+            if (cached != null) {
+                image.setImageBitmap(cached)
+            } else {
+                imageExecutor.execute {
+                    try {
+                        val bitmap = assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+                        if (bitmap != null) {
+                            imageCache.putIfAbsent(assetPath, bitmap)
+                            runOnUiThread {
+                                if (image.isAttachedToWindow) image.setImageBitmap(imageCache[assetPath] ?: bitmap)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        runOnUiThread {
+                            if (image.isAttachedToWindow) image.setImageResource(android.R.drawable.ic_menu_report_image)
+                        }
                     }
-                } catch (_: Exception) {
-                    runOnUiThread { if (image.isAttachedToWindow) image.setImageResource(android.R.drawable.ic_menu_report_image) }
                 }
             }
         }
