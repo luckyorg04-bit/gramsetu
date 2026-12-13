@@ -3,6 +3,7 @@ from textwrap import dedent
 import json
 import hashlib
 from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 ROOT = Path(".")
 APP = ROOT / "app"
@@ -767,6 +768,9 @@ hindi = {
     "Everyday Slippers": "चप्पल"
 }
 
+def category_slug(value):
+    return hashlib.sha1(value.encode("utf-8")).hexdigest()[:12]
+
 products = []
 
 for category, subcategory, unit, delivery, entries in groups:
@@ -802,7 +806,7 @@ for category, subcategory, unit, delivery, entries in groups:
         product = {
             "id": f"GS{number:04d}",
             "name": name,
-            "imageUrl": f"https://loremflickr.com/640/640/{quote(name)}?lock={seed}",
+            "imageAsset": f"catalog/{category_slug(category)}.jpg",
             "hindi": "",
             "brand": "Unbranded",
             "category": category,
@@ -876,6 +880,62 @@ write(
 
 print("Catalog generated:", len(products))
 print("Categories:", len(targets))
+
+# Download curated local category photography during the Android build.
+# The APK bundles these assets so catalogue images work without network access.
+CATEGORY_IMAGE_URLS = {
+    F: "https://ghers.ae/cdn/shop/collections/szGT4cYthCPpXeZFKsHY.png?format=webp&v=1756828321&width=900",
+    D: "https://www.purityprayag.com/cdn/shop/collections/Dairy_-_cover_pic.png?v=1770632694",
+    G: "https://www.theinternationalfoodstore.com/cdn/shop/files/Basket1_1024x1024%402x.png?v=1769657892",
+    S: "https://buymotesmart.com/uploads/category/1777642362Snacks%20%26%20Munchies_thumb.png",
+    B: "https://www.anantsarthi.com/images/services/FMCG.png",
+    P: "https://bazaarbandhu.com/assets/cat-personal-BFmqqD6v.png",
+    C: "https://mbeauty.be/cdn/shop/collections/tout-nos-articles.png?v=1777240294&width=900",
+    H: "https://cdn.grofers.com/app/images/products/sliding_image/524652a.jpg",
+    K: "https://vibrantindiafair.com/assets/assets/Images/imgData/kitchenware.jpg",
+    E: "https://assets.zyrosite.com/cdn-cgi/image/format%3Dauto%2Cw%3D900%2Ch%3D700%2Cfit%3Dcontain%2Cf%3Djpeg/Awv8jKk3Rrs2BZgm/9964a202c67115b1f40714082848c312-m6L21qwX4ysQ7WzV.jpg",
+    M: "https://assets.zyrosite.com/cdn-cgi/image/format%3Dauto%2Cw%3D900%2Ch%3D700%2Cfit%3Dcontain%2Cf%3Djpeg/Awv8jKk3Rrs2BZgm/9964a202c67115b1f40714082848c312-m6L21qwX4ysQ7WzV.jpg",
+    A: "https://tiimg.tistatic.com/fp/1/008/512/electric-home-appliance--645.jpg",
+    W: "https://img.pixelz.com/blog/glossary-retouching-product-images/glossary-retouching-product-images-bn.jpg?w=900",
+    X: "https://jjfpzfhyflenxfpaegvo.supabase.co/storage/v1/object/public/assets/offers/7185930e-d7bb-4fd5-930d-f79d47ab5935/hero.webp?v=c215f01ef316523c49af18987f4b80927a530807",
+    T: "https://image.made-in-china.com/2f0j00fwkizotIvQcu/High-Quality-Electrical-Tool-Box-Household-Tool-Kit-Yellow-Set-Customized-Packing-Cordless-Power-Tools-Combo-Set-for-Woodworking.webp",
+    R: "https://organicbazar.net/cdn/shop/collections/Bundles_Icon_organic_bazar_gardening_tools_fertilizers_grow_bags_seeds_grow_bags_seeds_bundles.png?v=1766987215",
+    U: "https://blockandchisel.co.za/cdn/shop/files/main-road_2.jpg?v=1772617593&width=900",
+    N: "https://www.katestreasures15.co.uk/cdn/shop/collections/image_8.jpg?v=1775850125",
+    Y: "https://chinamall.co.ke/images/black-friday/products/product-stationery.webp",
+    Z: "https://imageproxy.wolt.com/assets/69a80c83e2de7f22b84d8245",
+}
+
+catalog_assets = ASSETS / "catalog"
+catalog_assets.mkdir(parents=True, exist_ok=True)
+image_success = 0
+for category, image_url in CATEGORY_IMAGE_URLS.items():
+    destination = catalog_assets / f"{category_slug(category)}.jpg"
+    try:
+        request = Request(image_url, headers={"User-Agent": "GRAM-SETU-Android-Catalog/1.0"})
+        with urlopen(request, timeout=18) as response:
+            image_bytes = response.read(3_500_001)
+        if len(image_bytes) > 3_500_000 or len(image_bytes) < 2048:
+            raise ValueError("Image response size outside expected range")
+        if not image_bytes.startswith((bytes([255, 216]), bytes([137]) + b"PNG", b"RIFF", b"GIF8")):
+            raise ValueError("Image response is not a supported image")
+        destination.write_bytes(image_bytes)
+        image_success += 1
+        print("Downloaded catalogue image:", category)
+    except Exception as error:
+        print("Image download unavailable:", category, str(error)[:160])
+
+if image_success == 0:
+    print("WARNING: no category images downloaded; build will use fallback artwork.")
+else:
+    first_image = next(catalog_assets.glob("*.jpg"))
+    for category in CATEGORY_IMAGE_URLS:
+        destination = catalog_assets / f"{category_slug(category)}.jpg"
+        if not destination.exists():
+            destination.write_bytes(first_image.read_bytes())
+
+print(f"Catalogue category images: {image_success}/{len(CATEGORY_IMAGE_URLS)} downloaded")
+
 
 # -------------------------------------------------
 # ROOM DATABASE
@@ -3905,4 +3965,4 @@ print("Android source project generated.")
 print("Application: GRAM SETU")
 print("Package: in.gramsetu.customer")
 print("Catalog records:", len(products))
-print("Product images are not included in this build.")
+print("Category photography is bundled for offline catalogue display.")
