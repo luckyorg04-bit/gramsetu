@@ -246,50 +246,18 @@ write(RES / "drawable/ic_gramsetu.xml", """
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <path
-        android:fillColor="#075E3B"
-        android:pathData="
-        M20,0 H88 Q108,0 108,20
-        V88 Q108,108 88,108
-        H20 Q0,108 0,88
-        V20 Q0,0 20,0 Z"/>
-
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="
-        M26,40 H82 L88,86
-        H20 Z"/>
-
-    <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="5"
-        android:fillColor="#00000000"
-        android:strokeLineCap="round"
-        android:pathData="
-        M39,40 V32
-        Q39,18 54,18
-        Q69,18 69,32 V40"/>
-
-    <path
-        android:fillColor="#075E3B"
-        android:pathData="
-        M31,61 L54,43 L77,61
-        H68 V77 H40 V61 Z"/>
-
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="
-        M49,61 H59 V77 H49 Z"/>
-
-    <path
-        android:strokeColor="#F59E0B"
-        android:strokeWidth="4"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000"
-        android:pathData="
-        M29,77 Q54,55 79,77"/>
-
+    <path android:fillColor="#075E3B"
+        android:pathData="M54,2 C25,2 2,25 2,54 C2,83 25,106 54,106 C83,106 106,83 106,54 C106,25 83,2 54,2 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M27,39 L54,23 L81,39 L76,83 Q75,88 69,88 H39 Q33,88 32,83 Z"/>
+    <path android:fillColor="#075E3B"
+        android:pathData="M37,44 H71 V77 H37 Z"/>
+    <path android:fillColor="#F5B544"
+        android:pathData="M54,18 C45,27 43,33 48,39 C53,44 61,40 62,33 C63,27 58,22 54,18 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M50,52 H58 V77 H50 Z"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M42,58 L54,48 L66,58 L62,63 L54,56 L46,63 Z"/>
 </vector>
 """)
 
@@ -1170,6 +1138,9 @@ package com.gramsetu.customer
 
 import android.Manifest
 import android.app.AlertDialog
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.content.pm.PackageManager
 import android.location.LocationListener
 import android.location.LocationManager
@@ -1200,6 +1171,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -1244,6 +1216,11 @@ class MainActivity : ComponentActivity() {
     private val pageHistory = mutableListOf<String>()
 
     private var gpsSummary = ""
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) toast("Notifications enabled.")
+    }
 
     private var trackedOrderId = ""
     private var selectedProductId = ""
@@ -1380,7 +1357,29 @@ class MainActivity : ComponentActivity() {
             }
         )
 
+        createNotificationChannel()
         loadStore()
+        requestNotificationPermissionIfNeeded()
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "gram_setu_updates",
+                "GRAM SETU updates",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Order and account updates" }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private var thisLocationListener: LocationListener? = null
