@@ -3692,7 +3692,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun panel(
-        banner: Boolean = false
+        banner: Boolean = false,
+        parent: LinearLayout = content,
+        compact: Boolean = false
     ): LinearLayout {
 
         val box = LinearLayout(this).apply {
@@ -3714,14 +3716,17 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        val params = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        )
+        val params = if (compact) {
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        } else {
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
 
-        params.setMargins(0, dp(6), 0, dp(8))
-
-        content.addView(box, params)
+        params.setMargins(dp(4), dp(5), dp(4), dp(7))
+        parent.addView(box, params)
 
         return box
     }
