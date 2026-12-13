@@ -3356,7 +3356,7 @@ class MainActivity : ComponentActivity() {
                 text = label
                 textSize = 15f
                 setTextColor(dark)
-                setTypeface(null, Typeface.MEDIUM)
+                setTypeface(null, Typeface.BOLD)
                 item.addView(this, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
             TextView(this).apply {
