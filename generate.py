@@ -904,19 +904,28 @@ def fetch_image_bytes(url):
 
 def choose_candidate(results, query, used_ids):
     wanted = image_tokens(query)
+    fallback = None
+    best = None
+    best_score = -1
     for item in results:
         image_id = item.get("id", "")
+        if not image_id or image_id in used_ids or not (item.get("thumbnail") or item.get("url")):
+            continue
+        if fallback is None:
+            fallback = item
         searchable = image_tokens(item.get("title", "") + " " + " ".join(
             str(tag.get("name", "")) if isinstance(tag, dict) else str(tag)
             for tag in item.get("tags", [])
         ))
         overlap = wanted.intersection(searchable)
-        if not image_id or image_id in used_ids or not overlap:
-            continue
-        if len(overlap) / max(1, len(wanted)) >= 0.34:
-            if item.get("thumbnail") or item.get("url"):
-                return item
-    return None
+        score = len(overlap) / max(1, len(wanted))
+        if score > best_score:
+            best = item
+            best_score = score
+        if score >= 0.34:
+            return item
+    # Openverse relevance ranking is the fallback when provider metadata omits tags.
+    return best or fallback
 
 used_image_ids = set()
 category_image_metadata = {}
