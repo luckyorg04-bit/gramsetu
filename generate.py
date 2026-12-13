@@ -947,10 +947,9 @@ used_image_ids = set()
 category_image_metadata = {}
 for category in targets:
     results = search_candidates(category)
-    chosen = choose_candidate(results, category, used_image_ids)
+    chosen, image_bytes = choose_and_download(results, category, used_image_ids)
     if chosen is None:
-        raise RuntimeError(f"No distinct category photograph found for {category}")
-    image_bytes = fetch_candidate_image(chosen)
+        raise RuntimeError(f"No distinct downloadable category photograph found for {category}")
     used_image_ids.add(chosen["id"])
     (category_assets / f"{category_slug(category)}.jpg").write_bytes(image_bytes)
     category_image_metadata[category] = {
@@ -962,6 +961,27 @@ for category in targets:
         "imageId": chosen["id"]
     }
     print("Category image verified:", category)
+
+def choose_and_download(results, query, used_ids):
+    wanted = image_tokens(query)
+    ranked = []
+    for item in results:
+        image_id = item.get("id", "")
+        if not image_id or image_id in used_ids or not (item.get("thumbnail") or item.get("url")):
+            continue
+        searchable = image_tokens(item.get("title", "") + " " + " ".join(
+            str(tag.get("name", "")) if isinstance(tag, dict) else str(tag)
+            for tag in item.get("tags", [])
+        ))
+        score = len(wanted.intersection(searchable)) / max(1, len(wanted))
+        ranked.append((score, item))
+    ranked.sort(key=lambda pair: pair[0], reverse=True)
+    for _, item in ranked:
+        try:
+            return item, fetch_candidate_image(item)
+        except Exception:
+            continue
+    return None, None
 
 def product_search_task(product):
     query = product["name"]
