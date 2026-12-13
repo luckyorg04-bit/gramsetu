@@ -821,7 +821,7 @@ assert len(products) == 617
 
 assert len({
     p["id"] for p in products
-}) == 560
+}) == 617
 
 assert len({
     p["name"].lower() for p in products
