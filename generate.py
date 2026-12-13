@@ -1147,6 +1147,7 @@ for product in products:
         digest = hashlib.sha256(image_bytes).hexdigest()
         if digest not in used_image_hashes:
             used_image_hashes.add(digest)
+            used_image_ids.add("gramsetu-original-streaming-stick-art")
             image_path = product_assets / f'{product["id"]}.jpg'
             image_path.write_bytes(image_bytes)
             attribution = {
