@@ -3940,7 +3940,7 @@ class MainActivity : ComponentActivity() {
     private fun categorySlug(value: String): String {
         return java.security.MessageDigest.getInstance("SHA-1")
             .digest(value.toByteArray(Charsets.UTF_8))
-            .take(6).joinToString("") { "%02x".format(it) }
+            .take(6).joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
     private fun photo(parent: LinearLayout, assetPath: String, height: Int, width: Int): ImageView {
