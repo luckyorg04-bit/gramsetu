@@ -1259,6 +1259,7 @@ class MainActivity : ComponentActivity() {
     private var selectedOrderId = ""
     private var selectedRequestId = ""
     private var selectedTicketId = ""
+    private var selectedCouponCode = ""
 
     private var formTitle = ""
     private var formReturnPage = "Profile"
@@ -1663,6 +1664,7 @@ class MainActivity : ComponentActivity() {
             "FAQ" -> faq()
             "TicketDetails" -> ticketDetails()
             "Coupons" -> coupons()
+            "CouponDetails" -> couponDetails()
             "Notifications" -> notifications()
             "Form" -> formPage()
             "Select" -> selectPage()
@@ -3411,6 +3413,11 @@ class MainActivity : ComponentActivity() {
 
             text(description, box)
 
+            button("View offer details", box, false) {
+                selectedCouponCode = code
+                go("CouponDetails")
+            }
+
             val uses = list(
                 state.getJSONArray("orders")
             ).count {
@@ -3439,6 +3446,32 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun couponDetails() {
+        val code = selectedCouponCode
+        val description = when (code) {
+            "WELCOME10" -> "10% off • ₹199 minimum order • Maximum discount ₹100"
+            "GRAM20" -> "20% off • ₹499 minimum order • Maximum discount ₹150"
+            "FIRSTORDER" -> "15% off • ₹299 minimum order • First order only"
+            "SAVE50" -> "₹50 off • ₹399 minimum order"
+            else -> "Offer details are unavailable."
+        }
+        heading("Offer details")
+        val card = panel()
+        text(code, card, 23f, green, true)
+        text(description, card, 15f, dark)
+        text("Valid until 31 December 2030. Coupon eligibility and usage limits are checked at checkout.", card, 13f, grey)
+        button("Apply coupon") {
+            try {
+                calculateBill(state, code)
+                activeCoupon = code
+                go("Cart")
+            } catch (e: Exception) {
+                toast(e.message ?: "Coupon not applicable.")
+            }
+        }
+        button("Back to offers", content, false) { go("Coupons") }
     }
 
     private fun notifyLocal(
