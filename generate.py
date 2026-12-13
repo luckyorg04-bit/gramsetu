@@ -1,0 +1,3770 @@
+```python
+from pathlib import Path
+from textwrap import dedent
+import json
+import hashlib
+
+ROOT = Path(".")
+APP = ROOT / "app"
+MAIN = APP / "src/main"
+JAVA = MAIN / "java/com/gramsetu/customer"
+RES = MAIN / "res"
+ASSETS = MAIN / "assets"
+
+
+def write(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        dedent(data).strip() + "\n",
+        encoding="utf-8"
+    )
+
+
+# -------------------------------------------------
+# ANDROID PROJECT CONFIGURATION
+# -------------------------------------------------
+
+write("settings.gradle.kts", """
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(
+        RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    )
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "GramSetu"
+
+include(":app")
+""")
+
+write("build.gradle.kts", """
+plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+    id("org.jetbrains.kotlin.kapt") version "1.9.24" apply false
+}
+""")
+
+write("gradle.properties", """
+org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official
+""")
+
+write(APP / "build.gradle.kts", """
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
+}
+
+android {
+    namespace = "com.gramsetu.customer"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "in.gramsetu.customer"
+        minSdk = 26
+        targetSdk = 35
+
+        versionCode = 1
+        versionName = "0.2.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+kapt {
+    correctErrorTypes = true
+}
+
+dependencies {
+
+    implementation("androidx.core:core-ktx:1.15.0")
+
+    implementation("androidx.activity:activity-ktx:1.9.3")
+
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+
+    implementation("androidx.room:room-runtime:2.6.1")
+
+    implementation("androidx.room:room-ktx:2.6.1")
+
+    kapt("androidx.room:room-compiler:2.6.1")
+
+    implementation(
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+    )
+
+    testImplementation("junit:junit:4.13.2")
+}
+""")
+
+# -------------------------------------------------
+# MANIFEST
+# -------------------------------------------------
+
+write(MAIN / "AndroidManifest.xml", """
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_gramsetu"
+        android:roundIcon="@drawable/ic_gramsetu"
+        android:theme="@style/AppTheme"
+        android:supportsRtl="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <intent-filter>
+
+                <action android:name="android.intent.action.MAIN"/>
+
+                <category
+                    android:name="android.intent.category.LAUNCHER"/>
+
+            </intent-filter>
+
+        </activity>
+
+    </application>
+
+</manifest>
+""")
+
+# -------------------------------------------------
+# BRAND RESOURCES
+# -------------------------------------------------
+
+write(RES / "values/strings.xml", """
+<resources>
+
+    <string name="app_name">GRAM SETU</string>
+
+    <string name="hindi_name">ग्राम सेतु</string>
+
+    <string name="search_hint">Search products or brands</string>
+
+    <string name="loading">Preparing your local marketplace…</string>
+
+</resources>
+""")
+
+write(RES / "values/colors.xml", """
+<resources>
+
+    <color name="primary">#075E3B</color>
+
+    <color name="primaryDark">#06472D</color>
+
+    <color name="background">#F3F7F4</color>
+
+    <color name="surface">#FFFFFF</color>
+
+    <color name="text">#172B24</color>
+
+    <color name="secondary">#64776D</color>
+
+    <color name="offer">#FFB52E</color>
+
+    <color name="mint">#E6F6EB</color>
+
+</resources>
+""")
+
+write(RES / "values/themes.xml", """
+<resources>
+
+    <style
+        name="AppTheme"
+        parent="@android:style/Theme.Material.Light.NoActionBar">
+
+        <item name="android:fontFamily">sans</item>
+
+        <item name="android:colorAccent">@color/primary</item>
+
+        <item name="android:windowBackground">
+            @color/background
+        </item>
+
+        <item name="android:statusBarColor">
+            @color/primary
+        </item>
+
+        <item name="android:navigationBarColor">
+            @color/surface
+        </item>
+
+        <item name="android:windowLightNavigationBar">
+            true
+        </item>
+
+    </style>
+
+</resources>
+""")
+
+write(RES / "drawable/ic_gramsetu.xml", """
+<vector
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#075E3B"
+        android:pathData="
+        M20,0 H88 Q108,0 108,20
+        V88 Q108,108 88,108
+        H20 Q0,108 0,88
+        V20 Q0,0 20,0 Z"/>
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="
+        M26,40 H82 L88,86
+        H20 Z"/>
+
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:fillColor="#00000000"
+        android:strokeLineCap="round"
+        android:pathData="
+        M39,40 V32
+        Q39,18 54,18
+        Q69,18 69,32 V40"/>
+
+    <path
+        android:fillColor="#075E3B"
+        android:pathData="
+        M31,61 L54,43 L77,61
+        H68 V77 H40 V61 Z"/>
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="
+        M49,61 H59 V77 H49 Z"/>
+
+    <path
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="
+        M29,77 Q54,55 79,77"/>
+
+</vector>
+""")
+
+write(RES / "drawable/card.xml", """
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <solid android:color="#FFFFFF"/>
+
+    <corners android:radius="18dp"/>
+
+    <stroke
+        android:width="1dp"
+        android:color="#DFE9E2"/>
+
+</shape>
+""")
+
+write(RES / "drawable/banner.xml", """
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <gradient
+        android:startColor="#075E3B"
+        android:endColor="#15975D"
+        android:angle="0"/>
+
+    <corners android:radius="22dp"/>
+
+</shape>
+""")
+
+# -------------------------------------------------
+# MAIN XML LAYOUT
+# -------------------------------------------------
+
+write(RES / "layout/activity_main.xml", """
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:background="@color/primary"
+        android:padding="14dp">
+
+        <ImageView
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:src="@drawable/ic_gramsetu"
+            android:contentDescription="@string/app_name"/>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:textSize="21sp"/>
+
+            <TextView
+                android:id="@+id/address"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="Select address"
+                android:textColor="#DFFFE9"
+                android:paddingVertical="5dp"
+                android:textSize="13sp"/>
+
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/cart"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="Cart (0)"
+            android:textAllCaps="false"
+            android:textColor="#075E3B"
+            android:backgroundTint="#FFFFFF"/>
+
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Offline demo • Stock and delivery are simulated"
+        android:textSize="11sp"
+        android:padding="7dp"
+        android:gravity="center"
+        android:textColor="#075E3B"
+        android:background="#E6F6EB"/>
+
+    <EditText
+        android:id="@+id/search"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="12dp"
+        android:paddingHorizontal="16dp"
+        android:singleLine="true"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:hint="@string/search_hint"
+        android:textColor="#172B24"
+        android:textColorHint="#64776D"
+        android:background="@drawable/card"/>
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/loading"
+                android:textSize="17sp"
+                android:padding="24dp"/>
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/navigation"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#FFFFFF"
+        android:orientation="horizontal"
+        android:elevation="8dp"/>
+
+</LinearLayout>
+""")
+
+# -------------------------------------------------
+# STARTER PRODUCT DATABASE
+#
+# All commercial values below are demonstration data.
+# No official brand affiliation is implied.
+# -------------------------------------------------
+
+groups = []
+
+
+def group(category, subcategory, unit, delivery, entries):
+    groups.append(
+        (
+            category,
+            subcategory,
+            unit,
+            delivery,
+            entries
+        )
+    )
+
+
+F = "Fruits & Vegetables"
+D = "Milk & Dairy"
+G = "Grocery & Staples"
+S = "Snacks & Beverages"
+B = "Bakery & Breakfast"
+P = "Personal Care"
+C = "Beauty & Cosmetics"
+H = "Household Cleaning"
+K = "Kitchen & Dining"
+E = "Electronics"
+M = "Mobile & Accessories"
+A = "Home Appliances"
+W = "Fashion & Clothing"
+X = "Footwear & Accessories"
+T = "Hardware & Tools"
+R = "Agriculture Products"
+U = "Furniture & Home Decor"
+N = "Stationery & Books"
+Y = "Toys & Baby Products"
+Z = "Pet Supplies"
+
+# FRUITS AND VEGETABLES: 45
+
+group(F, "Vegetables", "1 kg", "EXPRESS", """
+Tomato:38|Potato:32|Red Onion:42|Cauliflower:55|Cabbage:35
+Green Capsicum:85|Carrot:60|Beetroot:52|Bottle Gourd:48|Bitter Gourd:68
+Brinjal:42|Cucumber:38|Pumpkin:32|Radish:35|Lady Finger:70
+Ridge Gourd:65|Green Peas:110|Sweet Potato:65|French Beans:92|Broccoli:150
+""")
+
+group(F, "Fresh Fruits", "1 kg", "EXPRESS", """
+Apple:180|Banana:55|Orange:90|Papaya:50|Watermelon:32
+Muskmelon:60|Pomegranate:165|Green Grapes:120|Mango:145|Guava:75
+Pear:155|Pineapple:90|Sapota:85|Kiwi:340|Dragon Fruit:220
+""")
+
+group(F, "Herbs", "100 g", "EXPRESS", """
+Coriander Leaves:12|Mint Leaves:15|Curry Leaves:12|Ginger:18|Garlic:24
+Green Chilli:15|Spinach:12|Fenugreek Leaves:16|Spring Onion:19|Dill Leaves:17
+""")
+
+# MILK AND DAIRY: 35
+
+group(D, "Milk and Cultured Dairy", "500 ml", "EXPRESS", """
+Toned Milk:29|Full Cream Milk:36|Cow Milk:32|Buffalo Milk:40|Skimmed Milk:30
+Buttermilk:25|Sweet Lassi:52|Salted Lassi:45|Chocolate Milk:55|Badam Milk:60
+Strawberry Milk:58|Rose Milk:54|Coffee Milk:60|Lactose Free Milk:78|Probiotic Drink:85
+""")
+
+group(D, "Dairy Foods", "200 g", "EXPRESS", """
+Fresh Paneer:95|Salted Butter:120|Unsalted Butter:125|Cheese Slices:145|Mozzarella Cheese:160
+Cheddar Cheese:180|Cheese Spread:118|Plain Curd:24|Greek Yogurt:90|Mango Yogurt:70
+Fresh Cream:75|Milk Powder:130|Condensed Milk:92|Khoya:125|Shrikhand:85
+Vanilla Ice Cream:98|Chocolate Ice Cream:110|Kulfi:90|Clarified Ghee:150|Ricotta Cheese:175
+""")
+
+# GROCERY AND STAPLES: 55
+
+group(G, "Flour and Grains", "1 kg", "EXPRESS", """
+Whole Wheat Atta:56|Basmati Rice:135|Sona Masoori Rice:68|Brown Rice:110|Poha:65
+Besan:95|Maida:52|Semolina:58|Ragi Flour:92|Jowar Flour:78
+Bajra Flour:65|Corn Flour:88|Rice Flour:72|Barley:80|Quinoa:320
+""")
+
+group(G, "Pulses", "1 kg", "EXPRESS", """
+Toor Dal:160|Moong Dal:145|Masoor Dal:122|Chana Dal:98|Urad Dal:155
+Rajma:175|Kabuli Chana:150|Black Chana:95|Green Moong:130|White Peas:105
+""")
+
+group(G, "Spices", "100 g", "EXPRESS", """
+Turmeric Powder:32|Red Chilli Powder:55|Coriander Powder:35|Cumin Seeds:65|Mustard Seeds:22
+Garam Masala:85|Black Pepper:110|Cardamom:280|Cloves:125|Cinnamon:78
+Fennel Seeds:45|Fenugreek Seeds:24|Ajwain:45|Asafoetida:250|Bay Leaves:42
+""")
+
+group(G, "Cooking Essentials", "1 pack", "EXPRESS", """
+Sunflower Oil:155|Mustard Oil:175|Groundnut Oil:205|Coconut Oil:230|Olive Oil:650
+Iodised Salt:25|Rock Salt:40|White Sugar:52|Jaggery:78|Brown Sugar:95
+Tamarind:55|Desiccated Coconut:75|Poppy Seeds:185|Sesame Seeds:65|Flattened Rice Flour:85
+""")
+
+# SNACKS AND BEVERAGES: 45
+
+group(S, "Snacks", "1 pack", "EXPRESS", """
+Salted Potato Chips:30|Masala Potato Chips:30|Banana Chips:65|Roasted Peanuts:55|Salted Cashews:185
+Aloo Bhujia:65|Moong Dal Namkeen:60|Khatta Meetha Mixture:60|Roasted Makhana:155|Masala Papad:55
+Cheese Puffs:35|Tortilla Chips:65|Butter Cookies:45|Chocolate Biscuits:40|Cream Crackers:40
+Digestive Biscuits:50|Oat Cookies:65|Chocolate Wafer:35|Dark Chocolate:110|Milk Chocolate:60
+Peanut Chikki:40|Sesame Chikki:50|Coconut Barfi:120|Soan Papdi:115|Gulab Jamun Tin:190
+""")
+
+group(S, "Drinks and Drink Mixes", "1 pack", "EXPRESS", """
+Black Tea:120|Green Tea:165|Instant Coffee:150|Filter Coffee:180|Hot Chocolate Mix:195
+Mango Juice:85|Orange Juice:110|Apple Juice:110|Pineapple Juice:115|Mixed Fruit Juice:105
+Coconut Water:55|Mineral Water:20|Sparkling Water:55|Cola Drink:40|Lemon Soda:40
+Ginger Ale:65|Aam Panna:45|Jaljeera Drink:35|Energy Drink:120|Iced Tea:65
+""")
+
+# BAKERY AND BREAKFAST: 25
+
+group(B, "Bakery", "1 pack", "EXPRESS", """
+Whole Wheat Bread:49|White Sandwich Bread:42|Multigrain Bread:65|Brown Bread:55|Pav Buns:36
+Burger Buns:48|Pizza Base:55|Garlic Bread:75|Butter Croissant:65|Chocolate Muffin:55
+Vanilla Sponge Cake:125|Fruit Cake:145|Milk Rusk:60|Bread Sticks:65|Cinnamon Roll:80
+""")
+
+group(B, "Breakfast", "1 pack", "EXPRESS", """
+Rolled Oats:165|Corn Flakes:185|Fruit Muesli:245|Chocolate Cereal:215|Granola:250
+Peanut Butter:210|Strawberry Jam:135|Mixed Fruit Jam:145|Honey:175|Pancake Mix:185
+""")
+
+# PERSONAL CARE: 35
+
+group(P, "Daily Hygiene", "1 pack", "EXPRESS", """
+Fluoride Toothpaste:115|Herbal Toothpaste:95|Soft Toothbrush:55|Electric Toothbrush:799|Dental Floss:135
+Mouthwash:145|Tongue Cleaner:45|Bath Soap:48|Body Wash:195|Hand Wash:95
+Hair Shampoo:185|Hair Conditioner:195|Coconut Hair Oil:125|Almond Hair Oil:165|Anti Dandruff Shampoo:210
+Shaving Cream:95|Disposable Razor:65|After Shave Lotion:175|Beard Oil:245|Beard Wash:185
+Cotton Buds:55|Cotton Pads:95|Sanitary Pads:110|Panty Liners:95|Menstrual Cup:299
+Deodorant Spray:185|Roll On Deodorant:145|Talcum Powder:95|Petroleum Jelly:85|Lip Balm:95
+Foot Cream:155|Body Lotion:185|Nail Cutter:75|Bath Sponge:65|Hair Comb:55
+""")
+
+# BEAUTY AND COSMETICS: 30
+
+group(C, "Makeup", "1 unit", "NEXT_DAY", """
+Black Kajal:175|Liquid Eyeliner:199|Waterproof Mascara:299|Eyebrow Pencil:155|Eyeshadow Palette:499
+Matte Lipstick:245|Lip Gloss:195|Lip Liner:165|Lip Tint:245|Liquid Foundation:450
+Compact Powder:250|Concealer:350|Makeup Primer:395|Blush:299|Highlighter:399
+Nail Polish:120|Nail Polish Remover:85|Makeup Brush Set:399|Beauty Blender:155|Makeup Remover:195
+""")
+
+group(C, "Skin Care", "1 pack", "NEXT_DAY", """
+Foaming Face Wash:175|Vitamin C Serum:499|Aloe Vera Gel:165|Face Moisturizer:245|SPF 50 Sunscreen:399
+Face Toner:245|Clay Face Mask:195|Rose Water:95|Night Cream:350|Under Eye Cream:395
+""")
+
+# HOUSEHOLD CLEANING: 30
+
+group(H, "Cleaning Supplies", "1 pack", "EXPRESS", """
+Laundry Detergent Powder:135|Liquid Laundry Detergent:199|Fabric Conditioner:165|Laundry Bar:35|Stain Remover:185
+Dishwash Bar:35|Dishwash Liquid:115|Dishwasher Tablets:399|Steel Scrubber:35|Scrub Sponge:45
+Floor Cleaner:155|Toilet Cleaner:115|Bathroom Cleaner:165|Glass Cleaner:125|Kitchen Degreaser:175
+Multipurpose Cleaner:145|Disinfectant Liquid:185|Cleaning Vinegar:95|Furniture Polish:199|Room Freshener:155
+Garbage Bags:85|Kitchen Tissue:95|Toilet Paper:145|Microfiber Cloth:85|Cleaning Gloves:115
+Cotton Mop:245|Floor Wiper:199|Grass Broom:155|Dustpan:95|Toilet Brush:125
+""")
+
+# KITCHEN AND DINING: 25
+
+group(K, "Kitchenware", "1 unit", "NEXT_DAY", """
+Steel Water Bottle:399|Copper Water Bottle:599|Lunch Box:299|Glass Storage Jar:165|Spice Box:399
+Steel Dinner Plate:175|Ceramic Bowl:145|Coffee Mug:195|Drinking Glass Set:299|Serving Tray:245
+Nonstick Fry Pan:799|Cast Iron Tawa:950|Pressure Cooker:1799|Steel Kadai:699|Saucepan:650
+Tea Strainer:75|Vegetable Peeler:95|Manual Vegetable Chopper:299|Rolling Pin:155|Chakla Board:295
+Silicone Spatula:145|Measuring Cup Set:185|Kitchen Tongs:115|Steel Ladle:145|Colander:195
+""")
+
+# ELECTRONICS: 35
+
+group(E, "Consumer Electronics", "1 unit", "NEXT_DAY", """
+Bluetooth Speaker:1099|Wired Headphones:699|Wireless Headphones:1499|Bluetooth Neckband:999|Wireless Earbuds:1299
+Computer Speakers:1150|USB Microphone:1750|Web Camera:1499|Wireless Mouse:499|Wired Keyboard:650
+Mechanical Keyboard:2499|Mouse Pad:199|USB Flash Drive:399|External SSD:4999|Memory Card:599
+USB Hub:599|HDMI Cable:299|DisplayPort Cable:550|Ethernet Cable:245|WiFi Router:1799
+Laptop Stand:799|Laptop Cooling Pad:999|Laptop Sleeve:699|Computer Monitor:8999|Portable Projector:6499
+Digital Alarm Clock:499|Scientific Calculator:899|Digital Photo Frame:2999|FM Radio:899|Portable Voice Recorder:1999
+Smart Watch:1799|Fitness Band:1499|Digital Weighing Scale:899|Graphic Drawing Tablet:2999|Ebook Reader:9999
+""")
+
+# MOBILE AND ACCESSORIES: 25
+
+group(M, "Mobile Accessories", "1 unit", "NEXT_DAY", """
+USB Type C Cable:199|Micro USB Cable:155|Lightning Charging Cable:399|USB C to C Cable:299|OTG Adapter:145
+20W Wall Charger:599|Car Phone Charger:499|Wireless Charging Pad:999|10000mAh Power Bank:1099|Magnetic Phone Stand:350
+Phone Tripod:599|Selfie Stick:399|Mobile Grip Holder:145|Universal Phone Pouch:199|Waterproof Phone Case:245
+Tempered Screen Protector:199|Mobile Cleaning Kit:145|Bluetooth Selfie Remote:299|Phone Camera Lens Kit:699|SIM Card Adapter:85
+Mobile Ring Light:599|Phone Lanyard:145|Foldable Phone Holder:245|Car Dashboard Mount:399|Mobile Game Controller:1499
+""")
+
+# HOME APPLIANCES: 25
+
+group(A, "Appliances", "1 unit", "NEXT_DAY", """
+Electric Kettle:999|Mixer Grinder:2499|Hand Blender:1199|Juicer:1999|Sandwich Maker:1299
+Pop Up Toaster:1499|Electric Rice Cooker:2199|Induction Cooktop:1999|Air Fryer:3999|Coffee Maker:1799
+Electric Egg Boiler:599|Roti Maker:2499|Food Processor:4999|Electric Chopper:1199|Yogurt Maker:999
+Ceiling Fan:1699|Table Fan:1399|Exhaust Fan:1299|Room Heater:1799|Steam Iron:1299
+Dry Iron:699|Garment Steamer:1699|Vacuum Cleaner:3499|Air Purifier:7999|Water Purifier:8999
+""")
+
+# FASHION AND CLOTHING: 35
+
+group(W, "Clothing", "1 garment", "NEXT_DAY", """
+Cotton Polo Shirt:399|Crew Neck T Shirt:299|Formal Cotton Shirt:699|Denim Jacket:1499|Checked Casual Shirt:599
+Cotton Kurta:699|Nehru Jacket:1299|Formal Trousers:899|Denim Jeans:999|Cotton Chinos:899
+Sports Shorts:350|Track Pants:499|Hooded Sweatshirt:899|Woollen Sweater:999|Raincoat:699
+Cotton Saree:999|Silk Blend Saree:1799|Printed Kurti:599|Anarkali Dress:1299|Palazzo Pants:499
+Cotton Leggings:299|Denim Skirt:699|Maxi Dress:999|Cotton Blouse:399|Embroidered Dupatta:399
+Night Suit:699|Cotton Pyjamas:399|Thermal Innerwear:599|Sports Jersey:499|Kids Dungarees:599
+Baby Romper:299|School Uniform Shirt:399|Yoga Pants:499|Winter Shawl:799|Cotton Dhoti:499
+""")
+
+# FOOTWEAR AND ACCESSORIES: 20
+
+group(X, "Footwear and Accessories", "1 item", "NEXT_DAY", """
+Everyday Slippers:249|Running Shoes:1299|Walking Shoes:999|Formal Derby Shoes:1499|Canvas Sneakers:899
+Leather Sandals:799|Sports Sandals:699|Kids School Shoes:599|Womens Flats:499|Rain Boots:799
+Cotton Socks:125|Leather Belt:399|Bifold Wallet:499|Travel Backpack:899|Sling Bag:599
+Baseball Cap:249|Winter Scarf:299|Sun Glasses:499|Wrist Watch:799|Folding Umbrella:399
+""")
+
+# HARDWARE AND TOOLS: 20
+
+group(T, "Home Improvement", "1 unit", "NEXT_DAY", """
+Measuring Tape:289|Spirit Level:350|Adjustable Spanner:399|Combination Pliers:299|Screwdriver Set:399
+Hex Key Set:245|Socket Set:999|Rubber Mallet:299|Tool Storage Box:599|Woodworking Clamp:350
+Paint Roller:199|Paint Brush Set:245|Sandpaper Pack:99|Wall Putty:175|Wood Adhesive:145
+Electrical Insulation Tape:45|Cable Tie Pack:85|Door Handle:299|Cabinet Hinges:155|Furniture Caster Wheels:245
+""")
+
+# AGRICULTURE PRODUCTS: 20
+
+group(R, "Gardening and Farming", "1 pack", "NEXT_DAY", """
+Organic Vermicompost:189|Coco Peat:125|Potting Soil:175|Garden Mulch:145|Neem Cake Fertilizer:199
+Tomato Seeds:45|Coriander Seeds for Sowing:35|Spinach Seeds:40|Marigold Seeds:55|Sunflower Seeds for Sowing:65
+Nursery Seed Tray:115|Grow Bag:99|Terracotta Plant Pot:145|Watering Can:299|Garden Hose:650
+Drip Irrigation Kit:1099|Plant Support Stakes:145|Garden Gloves:145|Shade Net:499|Soil Moisture Meter:399
+""")
+
+# FURNITURE AND DECOR: 15
+
+group(U, "Furniture and Interior", "1 unit", "SPECIAL", """
+Wooden Study Table:3499|Office Chair:2999|Folding Stool:699|Bedside Table:1599|Wooden Bookshelf:2499
+Shoe Rack:1299|Coffee Table:2199|Wall Shelf:799|Decorative Wall Clock:699|Table Lamp:899
+Cotton Curtain Pair:799|Cushion Cover Set:499|Floor Rug:1199|Decorative Flower Vase:599|Wall Mirror:999
+""")
+
+# STATIONERY: 15
+
+group(N, "School and Office", "1 pack", "EXPRESS", """
+Ruled Notebook:70|Drawing Book:65|Graph Notebook:55|Ballpoint Pen Set:75|Gel Pen Set:95
+HB Pencil Box:65|Eraser Pack:30|Pencil Sharpener:20|Geometry Box:175|Watercolour Set:155
+Crayon Set:95|A4 Printer Paper:275|Document Folder:65|English Dictionary:299|Hindi Story Book:145
+""")
+
+# TOYS AND BABY PRODUCTS: 15
+
+group(Y, "Baby Care and Toys", "1 pack", "NEXT_DAY", """
+Baby Diapers:499|Baby Wipes:145|Baby Shampoo:175|Baby Soap:85|Baby Massage Oil:199
+Feeding Bottle:245|Baby Bib Set:145|Baby Blanket:599|Stacking Rings:245|Building Blocks:499
+Wooden Puzzle:299|Soft Teddy Bear:399|Toy Train:799|Remote Control Car:999|Colour Sorting Toy:399
+""")
+
+# PET SUPPLIES: 10
+
+group(Z, "Pet Essentials", "1 pack", "NEXT_DAY", """
+Adult Dog Food:349|Puppy Food:399|Adult Cat Food:399|Kitten Food:425|Dog Biscuits:175
+Cat Litter:499|Pet Shampoo:245|Dog Leash:299|Pet Feeding Bowl:199|Pet Grooming Brush:245
+""")
+
+targets = {
+    F: 45, D: 35, G: 55, S: 45, B: 25,
+    P: 35, C: 30, H: 30, K: 25, E: 35,
+    M: 25, A: 25, W: 35, X: 20, T: 20,
+    R: 20, U: 15, N: 15, Y: 15, Z: 10
+}
+
+hindi = {
+    "Tomato": "टमाटर",
+    "Potato": "आलू",
+    "Red Onion": "प्याज",
+    "Cauliflower": "फूल गोभी",
+    "Cabbage": "पत्ता गोभी",
+    "Carrot": "गाजर",
+    "Apple": "सेब",
+    "Banana": "केला",
+    "Orange": "संतरा",
+    "Mango": "आम",
+    "Ginger": "अदरक",
+    "Garlic": "लहसुन",
+    "Spinach": "पालक",
+    "Toned Milk": "दूध",
+    "Cow Milk": "गाय का दूध",
+    "Fresh Paneer": "पनीर",
+    "Plain Curd": "दही",
+    "Whole Wheat Atta": "गेहूं का आटा",
+    "Basmati Rice": "बासमती चावल",
+    "Toor Dal": "अरहर दाल",
+    "Iodised Salt": "नमक",
+    "White Sugar": "चीनी",
+    "Mustard Oil": "सरसों का तेल",
+    "Turmeric Powder": "हल्दी",
+    "Black Tea": "चाय",
+    "Ruled Notebook": "कॉपी",
+    "Electric Kettle": "केतली",
+    "Cotton Saree": "साड़ी",
+    "Everyday Slippers": "चप्पल"
+}
+
+products = []
+
+for category, subcategory, unit, delivery, entries in groups:
+
+    entries = entries.strip().replace("\n", "|")
+
+    for entry in entries.split("|"):
+
+        if not entry.strip():
+            continue
+
+        name, raw_price = entry.strip().rsplit(":", 1)
+
+        number = len(products) + 1
+
+        price = int(raw_price)
+
+        seed = int(
+            hashlib.sha256(
+                name.encode("utf-8")
+            ).hexdigest()[:8],
+            16
+        )
+
+        mrp = price + max(1, price * (5 + seed % 21) // 100)
+
+        eta = {
+            "EXPRESS": "30–60 minutes",
+            "NEXT_DAY": "Within 24 hours",
+            "SPECIAL": "3–5 days"
+        }[delivery]
+
+        product = {
+            "id": f"GS{number:04d}",
+            "name": name,
+            "hindi": hindi.get(name, ""),
+            "brand": "Unbranded",
+            "category": category,
+            "subcategory": subcategory,
+            "description": f"{name} • {subcategory} • {unit}",
+            "unit": unit,
+            "price": price * 100,
+            "mrp": mrp * 100,
+            "stock": 5 + seed % 46,
+            "rating": round(3.6 + (seed % 14) / 10, 1),
+            "reviews": 8 + seed % 350,
+            "delivery": delivery,
+            "eta": eta,
+            "featured": seed % 5 == 0,
+            "bestSeller": seed % 4 == 0,
+            "keywords": " ".join([
+                name,
+                category,
+                subcategory,
+                hindi.get(name, "")
+            ]),
+            "demo": True
+        }
+
+        products.append(product)
+
+
+assert len(products) == 560
+
+assert len({
+    p["id"] for p in products
+}) == 560
+
+assert len({
+    p["name"].lower() for p in products
+}) == 560
+
+for category, expected in targets.items():
+
+    actual = sum(
+        p["category"] == category
+        for p in products
+    )
+
+    assert actual == expected, (
+        category, actual, expected
+    )
+
+for p in products:
+
+    assert p["price"] > 0
+
+    assert p["mrp"] >= p["price"]
+
+    assert p["stock"] >= 0
+
+    assert p["delivery"] in (
+        "EXPRESS",
+        "NEXT_DAY",
+        "SPECIAL"
+    )
+
+
+write(
+    ASSETS / "products.json",
+    json.dumps(
+        products,
+        ensure_ascii=False,
+        separators=(",", ":")
+    )
+)
+
+print("Catalog generated:", len(products))
+print("Categories:", len(targets))
+
+# -------------------------------------------------
+# ROOM DATABASE
+# -------------------------------------------------
+
+write(JAVA / "StoreDatabase.kt", r'''
+package com.gramsetu.customer
+
+import android.content.Context
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Entity(tableName = "customer_state")
+data class CustomerState(
+
+    @PrimaryKey
+    val id: Int = 1,
+
+    val data: String
+)
+
+@Dao
+interface StateDao {
+
+    @Query(
+        "SELECT * FROM customer_state WHERE id = 1"
+    )
+    suspend fun load(): CustomerState?
+
+    @Insert(
+        onConflict = OnConflictStrategy.REPLACE
+    )
+    suspend fun save(state: CustomerState)
+
+    @Query("DELETE FROM customer_state")
+    suspend fun clear()
+}
+
+@Database(
+    entities = [CustomerState::class],
+    version = 1,
+    exportSchema = false
+)
+abstract class StoreDatabase : RoomDatabase() {
+
+    abstract fun stateDao(): StateDao
+
+    companion object {
+
+        @Volatile
+        private var instance: StoreDatabase? = null
+
+        fun get(context: Context): StoreDatabase {
+
+            return instance ?: synchronized(this) {
+
+                instance ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    StoreDatabase::class.java,
+                    "gram_setu.db"
+                ).build().also {
+                    instance = it
+                }
+            }
+        }
+    }
+}
+''')
+
+# -------------------------------------------------
+# PRICE ENGINE
+# -------------------------------------------------
+
+write(JAVA / "Pricing.kt", r'''
+package com.gramsetu.customer
+
+import java.math.BigDecimal
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.util.Locale
+
+data class Bill(
+    val subtotal: Long,
+    val discount: Long,
+    val delivery: Long,
+    val platform: Long,
+    val total: Long
+)
+
+object Pricing {
+
+    private data class Coupon(
+        val minimum: Long,
+        val percent: Int,
+        val maximum: Long,
+        val flat: Long,
+        val firstOnly: Boolean,
+        val limit: Int
+    )
+
+    private val coupons = mapOf(
+
+        "WELCOME10" to Coupon(
+            19900, 10, 10000, 0, false, 1
+        ),
+
+        "GRAM20" to Coupon(
+            49900, 20, 15000, 0, false, 3
+        ),
+
+        "FIRSTORDER" to Coupon(
+            29900, 15, 20000, 0, true, 1
+        ),
+
+        "SAVE50" to Coupon(
+            39900, 0, 5000, 5000, false, 2
+        )
+    )
+
+    fun calculate(
+        subtotal: Long,
+        code: String,
+        orders: Int,
+        uses: Int,
+        date: LocalDate = LocalDate.now()
+    ): Bill {
+
+        require(subtotal > 0) {
+            "Your cart is empty."
+        }
+
+        var discount = 0L
+
+        if (code.isNotBlank()) {
+
+            val coupon = coupons[code]
+                ?: error("Invalid coupon code.")
+
+            require(
+                !date.isAfter(
+                    LocalDate.of(2030, 12, 31)
+                )
+            ) {
+                "Coupon expired."
+            }
+
+            require(subtotal >= coupon.minimum) {
+                "Minimum order ${money(coupon.minimum)}"
+            }
+
+            require(uses < coupon.limit) {
+                "Coupon usage limit reached."
+            }
+
+            require(
+                !coupon.firstOnly || orders == 0
+            ) {
+                "Valid only for the first order."
+            }
+
+            discount = if (coupon.flat > 0) {
+
+                coupon.flat
+
+            } else {
+
+                subtotal * coupon.percent / 100
+            }
+
+            discount = minOf(
+                discount,
+                coupon.maximum,
+                subtotal
+            )
+        }
+
+        val delivery = if (subtotal >= 49900) {
+            0L
+        } else {
+            2900L
+        }
+
+        val platform = 500L
+
+        return Bill(
+            subtotal,
+            discount,
+            delivery,
+            platform,
+            subtotal - discount + delivery + platform
+        )
+    }
+
+    fun money(amount: Long): String {
+
+        val format = NumberFormat.getCurrencyInstance(
+            Locale("en", "IN")
+        )
+
+        format.minimumFractionDigits =
+            if (amount % 100 == 0L) 0 else 2
+
+        format.maximumFractionDigits = 2
+
+        return format.format(
+            BigDecimal.valueOf(amount, 2)
+        )
+    }
+}
+''')
+
+# -------------------------------------------------
+# MAIN ANDROID APPLICATION
+# -------------------------------------------------
+
+write(JAVA / "MainActivity.kt", r'''
+package com.gramsetu.customer
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+import org.json.JSONArray
+import org.json.JSONObject
+
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var db: StoreDatabase
+
+    private lateinit var content: LinearLayout
+
+    private lateinit var navigation: LinearLayout
+
+    private lateinit var cartButton: Button
+
+    private lateinit var addressLabel: TextView
+
+    private lateinit var search: EditText
+
+    private lateinit var scroll: ScrollView
+
+    private var state = JSONObject()
+
+    private var products = listOf<JSONObject>()
+
+    private var productMap = mapOf<String, JSONObject>()
+
+    private var page = "Home"
+
+    private var category = ""
+
+    private var limit = 16
+
+    private var ready = false
+
+    private var saving = false
+
+    private var activeCoupon = ""
+
+    private var payment = "COD"
+
+    private var sort = "Popular"
+
+    private var deliveryFilter = "All"
+
+    private var addressReturn = "Profile"
+
+    private val green = Color.parseColor("#075E3B")
+
+    private val grey = Color.parseColor("#64776D")
+
+    private val dark = Color.parseColor("#172B24")
+
+    private val red = Color.parseColor("#B92B2B")
+
+    private val blue = Color.parseColor("#2563EB")
+
+    private val purple = Color.parseColor("#7C3AED")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+
+        super.onCreate(savedInstanceState)
+
+        setContentView(R.layout.activity_main)
+
+        content = findViewById(R.id.content)
+
+        navigation = findViewById(R.id.navigation)
+
+        cartButton = findViewById(R.id.cart)
+
+        addressLabel = findViewById(R.id.address)
+
+        search = findViewById(R.id.search)
+
+        scroll = findViewById(R.id.scroll)
+
+        val root = findViewById<View>(R.id.root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) {
+            view, insets ->
+
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+
+            view.setPadding(
+                bars.left,
+                bars.top,
+                bars.right,
+                bars.bottom
+            )
+
+            insets
+        }
+
+        db = StoreDatabase.get(applicationContext)
+
+        cartButton.setOnClickListener {
+            go("Cart")
+        }
+
+        addressLabel.setOnClickListener {
+
+            addressReturn = page
+
+            go("Addresses")
+        }
+
+        search.doAfterTextChanged {
+
+            if (ready && search.hasFocus()) {
+
+                page = "Search"
+
+                limit = 16
+
+                render()
+            }
+        }
+
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+
+                override fun handleOnBackPressed() {
+
+                    when (page) {
+
+                        "Home" -> finish()
+
+                        "Checkout" -> go("Cart")
+
+                        "Category" -> go("Categories")
+
+                        "Addresses" -> go(
+                            if (addressReturn == "Addresses")
+                                "Profile"
+                            else addressReturn
+                        )
+
+                        "Orders", "Requests",
+                        "Support", "Coupons",
+                        "Notifications" -> go("Profile")
+
+                        else -> go("Home")
+                    }
+                }
+            }
+        )
+
+        loadStore()
+    }
+
+    private fun emptyState(): JSONObject {
+
+        return JSONObject().apply {
+
+            put("cart", JSONObject())
+
+            put("wishlist", JSONObject())
+
+            put("saved", JSONObject())
+
+            put("stockUsed", JSONObject())
+
+            put("orders", JSONArray())
+
+            put("addresses", JSONArray())
+
+            put("requests", JSONArray())
+
+            put("tickets", JSONArray())
+
+            put("notifications", JSONArray())
+
+            put("profile", JSONObject())
+
+            put("defaultAddress", "")
+        }
+    }
+
+    private fun loadStore() {
+
+        lifecycleScope.launch {
+
+            try {
+
+                val result = withContext(Dispatchers.IO) {
+
+                    val raw = assets.open("products.json")
+                        .bufferedReader()
+                        .use { it.readText() }
+
+                    val catalog = JSONArray(raw)
+
+                    val list = List(catalog.length()) {
+                        catalog.getJSONObject(it)
+                    }
+
+                    require(list.size >= 560)
+
+                    require(
+                        list.map {
+                            it.getString("id")
+                        }.distinct().size == list.size
+                    )
+
+                    list
+                }
+
+                products = result
+
+                productMap = products.associateBy {
+                    it.getString("id")
+                }
+
+                state = db.stateDao().load()?.let {
+
+                    JSONObject(it.data)
+
+                } ?: emptyState()
+
+                ready = true
+
+                render()
+
+            } catch (e: Exception) {
+
+                content.removeAllViews()
+
+                heading("Unable to open store")
+
+                text(e.message ?: "Database loading failed.")
+
+                button("Try again") {
+                    loadStore()
+                }
+            }
+        }
+    }
+
+    private fun update(
+        destination: String = page,
+        message: String = "",
+        change: (JSONObject) -> Unit
+    ) {
+
+        if (!ready || saving) return
+
+        saving = true
+
+        val candidate = JSONObject(state.toString())
+
+        try {
+
+            change(candidate)
+
+        } catch (e: Exception) {
+
+            saving = false
+
+            toast(e.message ?: "Invalid information.")
+
+            return
+        }
+
+        lifecycleScope.launch {
+
+            try {
+
+                withContext(Dispatchers.IO) {
+
+                    db.stateDao().save(
+                        CustomerState(
+                            data = candidate.toString()
+                        )
+                    )
+                }
+
+                state = candidate
+
+                if (message.isNotBlank()) {
+                    toast(message)
+                }
+
+                if (destination != page) {
+
+                    go(destination)
+
+                } else {
+
+                    render()
+                }
+
+            } catch (e: Exception) {
+
+                toast("Unable to save changes.")
+
+            } finally {
+
+                saving = false
+            }
+        }
+    }
+
+    private fun go(destination: String) {
+
+        if (!ready) return
+
+        if (destination != "Search") {
+
+            search.clearFocus()
+
+            search.text.clear()
+        }
+
+        page = destination
+
+        limit = 16
+
+        scroll.scrollTo(0, 0)
+
+        render()
+    }
+
+    private fun render() {
+
+        if (!ready) return
+
+        content.removeAllViews()
+
+        val cart = state.getJSONObject("cart")
+
+        val count = cart.keys()
+            .asSequence()
+            .sumOf { cart.optInt(it) }
+
+        cartButton.text = "Cart ($count)"
+
+        addressLabel.text = selectedAddress()?.let {
+
+            it.optString("area") +
+                ", " + it.optString("city") + " ▼"
+
+        } ?: "Select delivery address ▼"
+
+        search.visibility = if (
+            page in listOf("Home", "Search", "Category")
+        ) View.VISIBLE else View.GONE
+
+        bottomNavigation()
+
+        when (page) {
+
+            "Home" -> home()
+
+            "Categories" -> categories()
+
+            "Category" -> {
+
+                heading(category)
+
+                listing(
+                    products.filter {
+                        it.getString("category") == category
+                    }
+                )
+            }
+
+            "Search" -> searchResults()
+
+            "Wishlist" -> wishlist()
+
+            "Cart" -> cartScreen(false)
+
+            "Checkout" -> cartScreen(true)
+
+            "Addresses" -> addresses()
+
+            "Profile" -> profile()
+
+            "Orders" -> orders()
+
+            "Requests" -> requests()
+
+            "Support" -> support()
+
+            "Coupons" -> coupons()
+
+            "Notifications" -> notifications()
+
+            else -> home()
+        }
+    }
+
+    private fun bottomNavigation() {
+
+        navigation.removeAllViews()
+
+        val pages = listOf(
+            "Home", "Categories", "Search",
+            "Wishlist", "Profile"
+        )
+
+        pages.forEach { destination ->
+
+            val item = TextView(this).apply {
+
+                text = if (destination == "Wishlist")
+                    "Saved"
+                else destination
+
+                textSize = 12f
+
+                gravity = Gravity.CENTER
+
+                setTypeface(null, Typeface.BOLD)
+
+                setTextColor(
+                    if (page == destination)
+                        green else grey
+                )
+
+                setOnClickListener {
+
+                    go(destination)
+
+                    if (destination == "Search") {
+                        search.requestFocus()
+                    }
+                }
+            }
+
+            navigation.addView(
+                item,
+                LinearLayout.LayoutParams(
+                    0,
+                    dp(60),
+                    1f
+                )
+            )
+        }
+    }
+
+    private fun home() {
+
+        val banner = panel(true)
+
+        text(
+            "ग्राम सेतु",
+            banner,
+            18f,
+            Color.WHITE,
+            true
+        )
+
+        text(
+            "Everything you need.\nCloser to home.",
+            banner,
+            26f,
+            Color.WHITE,
+            true
+        )
+
+        text(
+            "WELCOME10 • Save 10% on eligible orders",
+            banner,
+            14f,
+            Color.WHITE
+        )
+
+        heading("Explore GRAM SETU")
+
+        text(
+            "${products.size} products • 20 categories"
+        )
+
+        button("Browse all categories") {
+            go("Categories")
+        }
+
+        button("Request Any Product") {
+            go("Requests")
+        }
+
+        heading("Express delivery")
+
+        text("Local demo stock • 30–60 minutes")
+
+        products.filter {
+            it.getString("delivery") == "EXPRESS"
+        }.take(4).forEach {
+            productCard(it)
+        }
+
+        heading("Next-day collection")
+
+        products.filter {
+            it.getString("delivery") == "NEXT_DAY"
+        }.take(4).forEach {
+            productCard(it)
+        }
+
+        heading("Best sellers")
+
+        products.filter {
+            it.optBoolean("bestSeller")
+        }.take(4).forEach {
+            productCard(it)
+        }
+
+        heading("Special orders")
+
+        products.filter {
+            it.getString("delivery") == "SPECIAL"
+        }.take(2).forEach {
+            productCard(it)
+        }
+
+        button("Explore all ${products.size} products") {
+
+            deliveryFilter = "All"
+
+            go("Search")
+        }
+    }
+
+    private fun categories() {
+
+        heading("All Categories")
+
+        products.groupBy {
+            it.getString("category")
+        }.forEach { (name, items) ->
+
+            button("$name (${items.size})") {
+
+                category = name
+
+                deliveryFilter = "All"
+
+                go("Category")
+            }
+        }
+    }
+
+    private fun searchResults() {
+
+        val q = search.text.toString().trim()
+
+        heading(
+            if (q.isEmpty()) "All Products"
+            else "Search results"
+        )
+
+        val list = products.filter { product ->
+
+            listOf(
+                "name", "brand",
+                "hindi", "category",
+                "subcategory", "description",
+                "keywords"
+            ).any { field ->
+
+                product.optString(field)
+                    .contains(q, ignoreCase = true)
+            }
+        }
+
+        if (list.isEmpty()) {
+
+            text("No matching products.")
+
+            button("Request this product") {
+                requestForm(q)
+            }
+
+        } else {
+
+            listing(list)
+        }
+    }
+
+    private fun listing(source: List<JSONObject>) {
+
+        button("Sort: $sort") {
+
+            select(
+                "Sort products",
+                listOf(
+                    "Popular",
+                    "Price low to high",
+                    "Price high to low",
+                    "Highest rated",
+                    "Biggest discount"
+                )
+            ) {
+
+                sort = it
+
+                render()
+            }
+        }
+
+        button("Delivery: $deliveryFilter") {
+
+            select(
+                "Select delivery",
+                listOf(
+                    "All",
+                    "EXPRESS",
+                    "NEXT_DAY",
+                    "SPECIAL",
+                    "In stock"
+                )
+            ) {
+
+                deliveryFilter = it
+
+                render()
+            }
+        }
+
+        var result = source.filter {
+
+            when (deliveryFilter) {
+
+                "All" -> true
+
+                "In stock" -> stock(it) > 0
+
+                else -> it.getString("delivery") ==
+                    deliveryFilter
+            }
+        }
+
+        result = when (sort) {
+
+            "Price low to high" ->
+                result.sortedBy { it.getLong("price") }
+
+            "Price high to low" ->
+                result.sortedByDescending {
+                    it.getLong("price")
+                }
+
+            "Highest rated" ->
+                result.sortedByDescending {
+                    it.getDouble("rating")
+                }
+
+            "Biggest discount" ->
+                result.sortedByDescending {
+                    discount(it)
+                }
+
+            else ->
+                result.sortedByDescending {
+                    it.getInt("reviews")
+                }
+        }
+
+        text("${result.size} products found")
+
+        result.take(limit).forEach {
+            productCard(it)
+        }
+
+        if (result.size > limit) {
+
+            button("Load more products") {
+
+                val oldPosition = scroll.scrollY
+
+                limit += 16
+
+                render()
+
+                scroll.post {
+                    scroll.scrollTo(0, oldPosition)
+                }
+            }
+        }
+    }
+
+    private fun stock(
+        p: JSONObject,
+        source: JSONObject = state
+    ): Int {
+
+        return p.getInt("stock") -
+            source.getJSONObject("stockUsed")
+                .optInt(p.getString("id"), 0)
+    }
+
+    private fun discount(p: JSONObject): Long {
+
+        val mrp = p.getLong("mrp")
+
+        return 100L *
+            (mrp - p.getLong("price")) / mrp
+    }
+
+    private fun productCard(product: JSONObject) {
+
+        val box = panel()
+
+        val id = product.getString("id")
+
+        text(
+            product.getString("subcategory"),
+            box,
+            12f,
+            grey
+        )
+
+        text(
+            product.getString("name"),
+            box,
+            18f,
+            dark,
+            true
+        )
+
+        text(
+            product.getString("unit") +
+                " • ★ " +
+                product.getDouble("rating"),
+            box
+        )
+
+        text(
+            Pricing.money(product.getLong("price")) +
+                "   MRP " +
+                Pricing.money(product.getLong("mrp")) +
+                "   ${discount(product)}% OFF",
+            box,
+            16f,
+            green,
+            true
+        )
+
+        val delivery = product.getString("delivery")
+
+        val color = when (delivery) {
+
+            "EXPRESS" -> green
+
+            "NEXT_DAY" -> blue
+
+            else -> purple
+        }
+
+        text(
+            delivery.replace("_", " ") +
+                " • " + product.getString("eta"),
+            box,
+            13f,
+            color,
+            true
+        )
+
+        button("Product details", box) {
+            details(product)
+        }
+
+        if (stock(product) > 0) {
+
+            button("Add to cart +", box) {
+                changeQuantity(id, 1)
+            }
+
+        } else {
+
+            text("Out of stock", box, 14f, red)
+        }
+
+        val wished = state
+            .getJSONObject("wishlist")
+            .has(id)
+
+        button(
+            if (wished)
+                "Remove from wishlist"
+            else
+                "Save to wishlist",
+            box,
+            false
+        ) {
+
+            update {
+
+                val wish = it.getJSONObject("wishlist")
+
+                if (wish.has(id)) {
+
+                    wish.remove(id)
+
+                } else {
+
+                    wish.put(id, true)
+                }
+            }
+        }
+    }
+
+    private fun details(p: JSONObject) {
+
+        val message = buildString {
+
+            appendLine(p.getString("description"))
+
+            appendLine()
+
+            appendLine("Brand: ${p.getString("brand")}")
+
+            appendLine("Unit: ${p.getString("unit")}")
+
+            appendLine(
+                "Price: ${Pricing.money(p.getLong("price"))}"
+            )
+
+            appendLine(
+                "MRP: ${Pricing.money(p.getLong("mrp"))}"
+            )
+
+            appendLine("Discount: ${discount(p)}%")
+
+            appendLine("Demo stock: ${stock(p)}")
+
+            appendLine(
+                "Rating: ${p.getDouble("rating")}/5"
+            )
+
+            appendLine(
+                "Demo review count: ${p.getInt("reviews")}"
+            )
+
+            appendLine()
+
+            appendLine(p.getString("eta"))
+
+            if (p.getString("delivery") != "EXPRESS") {
+
+                appendLine("Sourced on order.")
+            }
+
+            appendLine()
+
+            appendLine("All availability is simulated.")
+        }
+
+        val builder = AlertDialog.Builder(this)
+
+            .setTitle(p.getString("name"))
+
+            .setMessage(message)
+
+            .setNegativeButton("Close", null)
+
+        if (stock(p) > 0) {
+
+            builder.setPositiveButton(
+                "Add to cart"
+            ) { _, _ ->
+
+                changeQuantity(p.getString("id"), 1)
+            }
+        }
+
+        builder.show()
+    }
+
+    private fun changeQuantity(
+        id: String,
+        amount: Int
+    ) {
+
+        update {
+
+            val p = requireNotNull(productMap[id])
+
+            val cart = it.getJSONObject("cart")
+
+            val newQuantity =
+                cart.optInt(id, 0) + amount
+
+            require(newQuantity <= stock(p, it)) {
+                "Only ${stock(p, it)} available."
+            }
+
+            if (newQuantity <= 0) {
+
+                cart.remove(id)
+
+            } else {
+
+                cart.put(id, newQuantity)
+            }
+        }
+    }
+
+    private fun wishlist() {
+
+        heading("My Wishlist")
+
+        val wished = state.getJSONObject("wishlist")
+
+        if (wished.length() == 0) {
+
+            text("Save products to find them here.")
+
+            button("Explore products") {
+                go("Search")
+            }
+
+            return
+        }
+
+        products.filter {
+            wished.has(it.getString("id"))
+        }.forEach {
+            productCard(it)
+        }
+    }
+
+    private fun cartLines(
+        source: JSONObject = state
+    ): List<Pair<JSONObject, Int>> {
+
+        val cart = source.getJSONObject("cart")
+
+        return cart.keys().asSequence().map { id ->
+
+            requireNotNull(productMap[id]) to cart.getInt(id)
+
+        }.toList()
+    }
+
+    private fun calculateBill(
+        source: JSONObject = state,
+        code: String = activeCoupon
+    ): Bill {
+
+        val lines = cartLines(source)
+
+        val subtotal = lines.sumOf { (product, quantity) ->
+
+            require(quantity in 1..stock(product, source)) {
+                "Insufficient stock for ${product.getString("name")}."
+            }
+
+            product.getLong("price") * quantity
+        }
+
+        val orders = list(
+            source.getJSONArray("orders")
+        ).filter {
+
+            it.optString("status") != "CANCELLED"
+        }
+
+        return Pricing.calculate(
+            subtotal,
+            code,
+            orders.size,
+            orders.count {
+                it.optString("coupon") == code
+            }
+        )
+    }
+
+    private fun cartScreen(checkout: Boolean) {
+
+        heading(if (checkout) "Checkout" else "Your Cart")
+
+        val lines = cartLines()
+
+        if (lines.isEmpty()) {
+
+            text("Your cart is empty.")
+
+            button("Continue shopping") {
+                go("Home")
+            }
+
+            savedItems()
+
+            return
+        }
+
+        val groups = lines.groupBy {
+            it.first.getString("delivery")
+        }
+
+        groups.forEach { (type, items) ->
+
+            heading(type.replace("_", " "))
+
+            items.forEach { (product, quantity) ->
+
+                val id = product.getString("id")
+
+                val box = panel()
+
+                text(
+                    product.getString("name"),
+                    box,
+                    17f,
+                    dark,
+                    true
+                )
+
+                text(
+                    product.getString("eta"),
+                    box,
+                    13f,
+                    green
+                )
+
+                text(
+                    "$quantity × " +
+                        Pricing.money(product.getLong("price")) +
+                        " = " +
+                        Pricing.money(
+                            product.getLong("price") * quantity
+                        ),
+                    box
+                )
+
+                if (!checkout) {
+
+                    button("+ Increase quantity", box) {
+                        changeQuantity(id, 1)
+                    }
+
+                    button("− Decrease quantity", box, false) {
+                        changeQuantity(id, -1)
+                    }
+
+                    button("Save for later", box, false) {
+
+                        update {
+
+                            it.getJSONObject("saved")
+                                .put(id, quantity)
+
+                            it.getJSONObject("cart")
+                                .remove(id)
+                        }
+                    }
+
+                    button("Remove item", box, false) {
+
+                        update {
+
+                            it.getJSONObject("cart")
+                                .remove(id)
+                        }
+                    }
+                }
+            }
+        }
+
+        button(
+            if (activeCoupon.isBlank())
+                "Apply coupon"
+            else
+                "Coupon: $activeCoupon"
+        ) {
+            couponDialog()
+        }
+
+        if (activeCoupon.isNotBlank()) {
+
+            button("Remove coupon", content, false) {
+
+                activeCoupon = ""
+
+                render()
+            }
+        }
+
+        val bill = try {
+
+            calculateBill()
+
+        } catch (e: Exception) {
+
+            text(
+                e.message ?: "Check cart details.",
+                content,
+                15f,
+                red
+            )
+
+            return
+        }
+
+        val summary = panel()
+
+        text("Order Summary", summary, 19f, dark, true)
+
+        text(
+            "Subtotal: ${Pricing.money(bill.subtotal)}",
+            summary
+        )
+
+        text(
+            "Coupon discount: −${Pricing.money(bill.discount)}",
+            summary,
+            14f,
+            green
+        )
+
+        text(
+            "Delivery fee: ${Pricing.money(bill.delivery)}",
+            summary
+        )
+
+        text(
+            "Platform fee: ${Pricing.money(bill.platform)}",
+            summary
+        )
+
+        text(
+            "Total: ${Pricing.money(bill.total)}",
+            summary,
+            21f,
+            green,
+            true
+        )
+
+        if (!checkout) {
+
+            button("Proceed to checkout") {
+                go("Checkout")
+            }
+
+            savedItems()
+
+            return
+        }
+
+        heading("Delivery address")
+
+        val address = selectedAddress()
+
+        if (address != null) {
+
+            text(formatAddress(address))
+
+        } else {
+
+            text("Choose an address before ordering.")
+        }
+
+        button("Select or add address") {
+
+            addressReturn = "Checkout"
+
+            go("Addresses")
+        }
+
+        heading("Payment method")
+
+        button(
+            if (payment == "COD")
+                "✓ Cash on Delivery"
+            else
+                "Cash on Delivery"
+        ) {
+
+            payment = "COD"
+
+            render()
+        }
+
+        button(
+            if (payment == "ONLINE_DEMO")
+                "✓ Online payment — Demo"
+            else
+                "Online payment — Demo"
+        ) {
+
+            payment = "ONLINE_DEMO"
+
+            render()
+        }
+
+        text(
+            "No money will be collected. " +
+                "No real delivery will be arranged.",
+            content,
+            13f,
+            grey
+        )
+
+        if (address != null) {
+
+            button(
+                "Place demo order • ${Pricing.money(bill.total)}"
+            ) {
+                placeOrder()
+            }
+        }
+    }
+
+    private fun savedItems() {
+
+        val saved = state.getJSONObject("saved")
+
+        if (saved.length() == 0) return
+
+        heading("Saved for later")
+
+        saved.keys().asSequence().toList().forEach { id ->
+
+            val p = productMap[id] ?: return@forEach
+
+            val box = panel()
+
+            text(p.getString("name"), box, 16f, dark, true)
+
+            button("Move to cart", box) {
+
+                update {
+
+                    val cart = it.getJSONObject("cart")
+
+                    val savedList = it.getJSONObject("saved")
+
+                    val quantity = cart.optInt(id) +
+                        savedList.getInt(id)
+
+                    require(quantity <= stock(p, it)) {
+                        "Insufficient stock."
+                    }
+
+                    cart.put(id, quantity)
+
+                    savedList.remove(id)
+                }
+            }
+
+            button("Remove", box, false) {
+
+                update {
+                    it.getJSONObject("saved").remove(id)
+                }
+            }
+        }
+    }
+
+    private fun couponDialog() {
+
+        val field = EditText(this).apply {
+
+            hint = "WELCOME10"
+
+            setText(activeCoupon)
+
+            isSingleLine = true
+        }
+
+        AlertDialog.Builder(this)
+
+            .setTitle("Apply coupon")
+
+            .setMessage(
+                "WELCOME10 • GRAM20 • FIRSTORDER • SAVE50"
+            )
+
+            .setView(field)
+
+            .setNegativeButton("Cancel", null)
+
+            .setPositiveButton("Apply") { _, _ ->
+
+                val code = field.text.toString()
+                    .trim().uppercase(Locale.ROOT)
+
+                try {
+
+                    calculateBill(state, code)
+
+                    activeCoupon = code
+
+                    render()
+
+                } catch (e: Exception) {
+
+                    toast(e.message ?: "Invalid coupon.")
+                }
+            }
+
+            .show()
+    }
+
+    private fun selectedAddress(
+        source: JSONObject = state
+    ): JSONObject? {
+
+        val id = source.optString("defaultAddress")
+
+        return list(
+            source.getJSONArray("addresses")
+        ).find {
+
+            it.optString("id") == id
+        }
+    }
+
+    private fun formatAddress(a: JSONObject): String {
+
+        return listOf(
+            "name", "mobile", "house",
+            "street", "area", "city",
+            "state", "pincode", "landmark"
+        ).map {
+
+            a.optString(it)
+
+        }.filter {
+
+            it.isNotBlank()
+
+        }.joinToString(", ")
+    }
+
+    private fun addresses() {
+
+        heading("My Addresses")
+
+        button("+ Add address") {
+            addressForm(null)
+        }
+
+        val defaultId = state.optString("defaultAddress")
+
+        list(state.getJSONArray("addresses")).forEach { a ->
+
+            val box = panel()
+
+            val id = a.getString("id")
+
+            text(
+                a.optString("type") +
+                    if (id == defaultId) " • Default" else "",
+                box,
+                17f,
+                green,
+                true
+            )
+
+            text(formatAddress(a), box)
+
+            button("Deliver here", box) {
+
+                val destination = if (
+                    addressReturn == "Checkout"
+                ) "Checkout" else "Home"
+
+                update(destination) {
+
+                    it.put("defaultAddress", id)
+                }
+            }
+
+            button("Edit address", box, false) {
+                addressForm(a)
+            }
+
+            button("Delete address", box, false) {
+
+                confirm("Delete this address?") {
+
+                    update {
+
+                        val remaining = list(
+                            it.getJSONArray("addresses")
+                        ).filter { old ->
+
+                            old.getString("id") != id
+                        }
+
+                        it.put(
+                            "addresses",
+                            jsonArray(remaining)
+                        )
+
+                        if (
+                            it.optString("defaultAddress") == id
+                        ) {
+
+                            it.put(
+                                "defaultAddress",
+                                remaining.firstOrNull()
+                                    ?.optString("id") ?: ""
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun addressForm(existing: JSONObject?) {
+
+        val fields = linkedMapOf(
+
+            "name" to "Customer name",
+
+            "mobile" to "Mobile number",
+
+            "house" to "House number",
+
+            "street" to "Street",
+
+            "area" to "Area or village",
+
+            "city" to "City",
+
+            "state" to "State",
+
+            "pincode" to "Pincode",
+
+            "landmark" to "Landmark (optional)",
+
+            "type" to "Home / Work / Other"
+        )
+
+        form(
+            "Delivery address",
+            fields,
+            existing ?: JSONObject().put("type", "Home")
+        ) { result ->
+
+            val required = fields.keys.filter {
+                it != "landmark"
+            }
+
+            require(
+                required.all {
+                    result.optString(it).isNotBlank()
+                }
+            ) {
+                "Complete all required fields."
+            }
+
+            require(
+                result.getString("mobile")
+                    .matches(Regex("[6-9][0-9]{9}"))
+            ) {
+                "Enter a valid Indian mobile number."
+            }
+
+            require(
+                result.getString("pincode")
+                    .matches(Regex("[1-9][0-9]{5}"))
+            ) {
+                "Enter a six-digit pincode."
+            }
+
+            require(
+                result.optString("type").lowercase() in
+                    listOf("home", "work", "other")
+            ) {
+                "Address type must be Home, Work or Other."
+            }
+
+            val id = existing?.optString("id")
+                ?: UUID.randomUUID().toString()
+
+            result.put("id", id)
+
+            update(message = "Address saved") {
+
+                val addresses = list(
+                    it.getJSONArray("addresses")
+                ).filter { old ->
+
+                    old.optString("id") != id
+
+                }.toMutableList()
+
+                addresses.add(result)
+
+                it.put("addresses", jsonArray(addresses))
+
+                it.put("defaultAddress", id)
+            }
+        }
+    }
+
+    private fun placeOrder() {
+
+        val orderId = "GS-" +
+            UUID.randomUUID().toString()
+                .uppercase(Locale.ROOT)
+
+        val coupon = activeCoupon
+
+        val method = payment
+
+        update("Orders", "Demo order created: $orderId") { data ->
+
+            val address = requireNotNull(
+                selectedAddress(data)
+            ) {
+                "Select an address."
+            }
+
+            val bill = calculateBill(data, coupon)
+
+            val items = JSONArray()
+
+            val stockUsed = data.getJSONObject("stockUsed")
+
+            cartLines(data).forEach { (p, quantity) ->
+
+                val id = p.getString("id")
+
+                require(quantity <= stock(p, data)) {
+                    "Insufficient stock."
+                }
+
+                stockUsed.put(
+                    id,
+                    stockUsed.optInt(id) + quantity
+                )
+
+                items.put(JSONObject().apply {
+
+                    put("id", id)
+
+                    put("name", p.getString("name"))
+
+                    put("quantity", quantity)
+
+                    put("price", p.getLong("price"))
+
+                    put("delivery", p.getString("delivery"))
+
+                    put("eta", p.getString("eta"))
+                })
+            }
+
+            val order = JSONObject().apply {
+
+                put("id", orderId)
+
+                put("created", System.currentTimeMillis())
+
+                put("address", formatAddress(address))
+
+                put("status", "PLACED")
+
+                put("items", items)
+
+                put("subtotal", bill.subtotal)
+
+                put("discount", bill.discount)
+
+                put("deliveryFee", bill.delivery)
+
+                put("platformFee", bill.platform)
+
+                put("total", bill.total)
+
+                put("coupon", coupon)
+
+                put("payment", method)
+            }
+
+            data.getJSONArray("orders").put(order)
+
+            data.put("cart", JSONObject())
+
+            notifyLocal(
+                data,
+                "Demo order placed: $orderId"
+            )
+        }
+
+        activeCoupon = ""
+    }
+
+    private fun orders() {
+
+        heading("My Orders")
+
+        val orders = list(
+            state.getJSONArray("orders")
+        ).reversed()
+
+        if (orders.isEmpty()) {
+
+            text("No orders placed yet.")
+
+            return
+        }
+
+        orders.forEach { order ->
+
+            val box = panel()
+
+            val id = order.getString("id")
+
+            text(id, box, 14f, green, true)
+
+            text(
+                date(order.getLong("created")),
+                box
+            )
+
+            text(
+                "Demo status: ${order.getString("status")}",
+                box,
+                16f,
+                dark,
+                true
+            )
+
+            list(
+                order.getJSONArray("items")
+            ).forEach { item ->
+
+                text(
+                    "${item.getString("name")} × " +
+                        item.getInt("quantity") +
+                        "\n" + item.getString("eta"),
+                    box
+                )
+            }
+
+            text(
+                "Total: ${Pricing.money(order.getLong("total"))}",
+                box,
+                19f,
+                green,
+                true
+            )
+
+            button("Order details", box) {
+
+                AlertDialog.Builder(this)
+
+                    .setTitle("Demo order")
+
+                    .setMessage(invoice(order))
+
+                    .setPositiveButton("Close", null)
+
+                    .show()
+            }
+
+            button("Share demo invoice", box, false) {
+
+                val intent = Intent(Intent.ACTION_SEND).apply {
+
+                    type = "text/plain"
+
+                    putExtra(
+                        Intent.EXTRA_TEXT,
+                        invoice(order)
+                    )
+                }
+
+                startActivity(
+                    Intent.createChooser(
+                        intent,
+                        "Share demo invoice"
+                    )
+                )
+            }
+
+            button("Reorder", box, false) {
+
+                update("Cart") { data ->
+
+                    val cart = data.getJSONObject("cart")
+
+                    list(
+                        order.getJSONArray("items")
+                    ).forEach { item ->
+
+                        val productId = item.getString("id")
+
+                        val p = requireNotNull(
+                            productMap[productId]
+                        )
+
+                        val quantity = cart.optInt(productId) +
+                            item.getInt("quantity")
+
+                        require(quantity <= stock(p, data)) {
+                            "Insufficient stock for ${p.getString("name")}."
+                        }
+
+                        cart.put(productId, quantity)
+                    }
+                }
+            }
+
+            val elapsed = System.currentTimeMillis() -
+                order.getLong("created")
+
+            if (
+                order.optString("status") == "PLACED" &&
+                elapsed in 0L..900000L
+            ) {
+
+                button("Cancel demo order", box, false) {
+
+                    confirm("Cancel this demo order?") {
+
+                        cancelOrder(id)
+                    }
+                }
+            }
+
+            button("Get order help", box, false) {
+                ticketForm(id)
+            }
+        }
+    }
+
+    private fun cancelOrder(orderId: String) {
+
+        update(message = "Demo order cancelled") { data ->
+
+            val order = list(
+                data.getJSONArray("orders")
+            ).first {
+
+                it.getString("id") == orderId
+            }
+
+            require(order.getString("status") == "PLACED")
+
+            val elapsed = System.currentTimeMillis() -
+                order.getLong("created")
+
+            require(elapsed in 0L..900000L) {
+                "15-minute cancellation period ended."
+            }
+
+            val used = data.getJSONObject("stockUsed")
+
+            list(
+                order.getJSONArray("items")
+            ).forEach { item ->
+
+                val id = item.getString("id")
+
+                used.put(
+                    id,
+                    used.getInt(id) -
+                        item.getInt("quantity")
+                )
+            }
+
+            order.put("status", "CANCELLED")
+
+            notifyLocal(
+                data,
+                "Demo order cancelled: $orderId"
+            )
+        }
+    }
+
+    private fun invoice(order: JSONObject): String {
+
+        return buildString {
+
+            appendLine("GRAM SETU — ग्राम सेतु")
+
+            appendLine("DEMO ORDER SUMMARY")
+
+            appendLine("Not a tax invoice or payment receipt")
+
+            appendLine()
+
+            appendLine(order.getString("id"))
+
+            appendLine(date(order.getLong("created")))
+
+            appendLine(order.getString("status"))
+
+            appendLine(order.getString("address"))
+
+            appendLine()
+
+            list(order.getJSONArray("items")).forEach { item ->
+
+                appendLine(
+                    item.getString("name") +
+                        " × " + item.getInt("quantity") +
+                        " = " +
+                        Pricing.money(
+                            item.getLong("price") *
+                                item.getInt("quantity")
+                        )
+                )
+
+                appendLine(
+                    item.getString("delivery") +
+                        " • " + item.getString("eta")
+                )
+            }
+
+            appendLine()
+
+            appendLine(
+                "Subtotal: " +
+                    Pricing.money(order.getLong("subtotal"))
+            )
+
+            appendLine(
+                "Discount: " +
+                    Pricing.money(order.getLong("discount"))
+            )
+
+            appendLine(
+                "Delivery: " +
+                    Pricing.money(order.getLong("deliveryFee"))
+            )
+
+            appendLine(
+                "Platform: " +
+                    Pricing.money(order.getLong("platformFee"))
+            )
+
+            appendLine(
+                "Total: " +
+                    Pricing.money(order.getLong("total"))
+            )
+
+            appendLine("Method: ${order.getString("payment")}")
+
+            appendLine()
+
+            appendLine("No actual payment or delivery.")
+        }
+    }
+
+    private fun requests() {
+
+        heading("Request Any Product")
+
+        text(
+            "Create a local sourcing request. " +
+                "No supplier is contacted."
+        )
+
+        button("+ New product request") {
+            requestForm("")
+        }
+
+        heading("Request History")
+
+        val requests = list(
+            state.getJSONArray("requests")
+        ).reversed()
+
+        if (requests.isEmpty()) {
+            text("No requests created yet.")
+        }
+
+        requests.forEach { request ->
+
+            val box = panel()
+
+            text(
+                request.getString("name"),
+                box,
+                18f,
+                dark,
+                true
+            )
+
+            text(request.getString("id"), box)
+
+            text(
+                "Quantity: ${request.getString("quantity")}",
+                box
+            )
+
+            text(
+                "Simulated status: ${request.getString("status")}",
+                box,
+                15f,
+                green,
+                true
+            )
+
+            text(
+                "Demo estimate: 2–7 days after confirmation",
+                box
+            )
+
+            text(
+                request.optString("specifications"),
+                box
+            )
+
+            val stages = listOf(
+                "Request Submitted",
+                "Finding Supplier",
+                "Supplier Found",
+                "Price Confirmation Pending",
+                "Confirmed",
+                "Procurement in Progress",
+                "Dispatched",
+                "Delivered"
+            )
+
+            val current = stages.indexOf(
+                request.getString("status")
+            )
+
+            if (current in 0 until stages.lastIndex) {
+
+                button("Advance demo status", box, false) {
+
+                    update { data ->
+
+                        val stored = list(
+                            data.getJSONArray("requests")
+                        ).first {
+
+                            it.getString("id") ==
+                                request.getString("id")
+                        }
+
+                        stored.put(
+                            "status",
+                            stages[current + 1]
+                        )
+
+                        notifyLocal(
+                            data,
+                            "Simulated sourcing update: " +
+                                stages[current + 1]
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun requestForm(initial: String) {
+
+        form(
+            "Request Any Product",
+
+            linkedMapOf(
+                "name" to "Product name",
+                "brand" to "Preferred brand (optional)",
+                "url" to "Product URL (optional)",
+                "quantity" to "Quantity",
+                "specifications" to "Specifications",
+                "notes" to "Additional notes"
+            ),
+
+            JSONObject()
+                .put("name", initial)
+                .put("quantity", "1")
+
+        ) { result ->
+
+            require(result.optString("name").isNotBlank()) {
+                "Enter product name."
+            }
+
+            require(
+                (result.optString("quantity").toIntOrNull()
+                    ?: 0) in 1..10000
+            ) {
+                "Enter a valid quantity."
+            }
+
+            val id = "GSR-" + UUID.randomUUID()
+
+            result.put("id", id)
+
+            result.put("status", "Request Submitted")
+
+            result.put("created", System.currentTimeMillis())
+
+            update(
+                "Requests",
+                "Request saved locally: $id"
+            ) {
+
+                it.getJSONArray("requests").put(result)
+
+                notifyLocal(
+                    it,
+                    "Local product request submitted: $id"
+                )
+            }
+        }
+    }
+
+    private fun profile() {
+
+        val profile = state.getJSONObject("profile")
+
+        heading("My Profile")
+
+        val box = panel()
+
+        text(
+            profile.optString("name", "Guest Customer"),
+            box,
+            21f,
+            green,
+            true
+        )
+
+        text(profile.optString("mobile"), box)
+
+        text(profile.optString("email"), box)
+
+        button("Edit profile", box) {
+
+            form(
+                "Customer profile",
+
+                linkedMapOf(
+                    "name" to "Full name",
+                    "mobile" to "Mobile number",
+                    "email" to "Email (optional)"
+                ),
+
+                profile
+
+            ) { result ->
+
+                require(result.optString("name").isNotBlank()) {
+                    "Enter your name."
+                }
+
+                require(
+                    result.optString("mobile")
+                        .matches(Regex("[6-9][0-9]{9}"))
+                ) {
+                    "Enter a valid mobile number."
+                }
+
+                update(message = "Profile saved") {
+
+                    it.put("profile", result)
+                }
+            }
+        }
+
+        button("My Orders") {
+            go("Orders")
+        }
+
+        button("Saved Addresses") {
+
+            addressReturn = "Profile"
+
+            go("Addresses")
+        }
+
+        button("My Wishlist") {
+            go("Wishlist")
+        }
+
+        button("My Product Requests") {
+            go("Requests")
+        }
+
+        button("Coupons and Offers") {
+            go("Coupons")
+        }
+
+        button("Notifications") {
+            go("Notifications")
+        }
+
+        button("Help and Support") {
+            go("Support")
+        }
+
+        button("Privacy and Terms", content, false) {
+
+            AlertDialog.Builder(this)
+
+                .setTitle("Privacy and Terms")
+
+                .setMessage(
+                    "GRAM SETU is an offline demonstration.\n\n" +
+                    "Customer information is saved on this device. " +
+                    "No authentication service or payment gateway " +
+                    "is connected.\n\n" +
+                    "Orders, inventory, reviews, delivery times " +
+                    "and sourcing updates are simulated.\n\n" +
+                    "Sharing an invoice can disclose the details " +
+                    "you choose to share."
+                )
+
+                .setPositiveButton("Close", null)
+
+                .show()
+        }
+
+        button("Delete local account data", content, false) {
+
+            confirm(
+                "Delete profile, cart, addresses, orders, " +
+                    "wishlist, requests and support history?"
+            ) {
+
+                update("Home", "Local data deleted") { data ->
+
+                    val newState = emptyState()
+
+                    data.keys().asSequence()
+                        .toList()
+                        .forEach {
+                            data.remove(it)
+                        }
+
+                    newState.keys().forEach { key ->
+                        data.put(key, newState.get(key))
+                    }
+
+                    activeCoupon = ""
+                }
+            }
+        }
+
+        text(
+            "GRAM SETU • Offline development version 0.2.0",
+            content,
+            12f,
+            grey
+        )
+    }
+
+    private fun coupons() {
+
+        heading("Coupons and Offers")
+
+        val offers = linkedMapOf(
+
+            "WELCOME10" to
+                "10% off • ₹199 minimum • Up to ₹100",
+
+            "GRAM20" to
+                "20% off • ₹499 minimum • Up to ₹150",
+
+            "FIRSTORDER" to
+                "15% off • ₹299 minimum • First order",
+
+            "SAVE50" to
+                "₹50 off • ₹399 minimum"
+        )
+
+        offers.forEach { (code, description) ->
+
+            val box = panel()
+
+            text(code, box, 19f, green, true)
+
+            text(description, box)
+
+            val uses = list(
+                state.getJSONArray("orders")
+            ).count {
+
+                it.optString("coupon") == code &&
+                    it.optString("status") != "CANCELLED"
+            }
+
+            text("Used: $uses times", box)
+
+            text("Expires: 31 December 2030", box)
+
+            button("Apply to cart", box) {
+
+                try {
+
+                    calculateBill(state, code)
+
+                    activeCoupon = code
+
+                    go("Cart")
+
+                } catch (e: Exception) {
+
+                    toast(e.message ?: "Coupon not applicable.")
+                }
+            }
+        }
+    }
+
+    private fun notifyLocal(
+        data: JSONObject,
+        message: String
+    ) {
+
+        data.getJSONArray("notifications").put(
+
+            JSONObject()
+                .put("message", message)
+                .put("time", System.currentTimeMillis())
+        )
+    }
+
+    private fun notifications() {
+
+        heading("Notifications")
+
+        val messages = list(
+            state.getJSONArray("notifications")
+        ).reversed()
+
+        if (messages.isEmpty()) {
+
+            text("No notifications yet.")
+        }
+
+        messages.forEach { item ->
+
+            val box = panel()
+
+            text(item.getString("message"), box, 15f, dark, true)
+
+            text(date(item.getLong("time")), box)
+        }
+
+        button("Clear notifications", content, false) {
+
+            update {
+                it.put("notifications", JSONArray())
+            }
+        }
+    }
+
+    private fun support() {
+
+        heading("Help and Support")
+
+        text("Frequently Asked Questions", content, 18f, dark, true)
+
+        text(
+            "Will orders be delivered?\n" +
+                "No. Orders are offline demonstrations."
+        )
+
+        text(
+            "Will payment be deducted?\n" +
+                "No. No payment gateway is connected."
+        )
+
+        text(
+            "Can I cancel an order?\n" +
+                "Yes, within 15 minutes of demo placement."
+        )
+
+        text(
+            "How do refunds work?\n" +
+                "No money is collected, so no refund is issued."
+        )
+
+        button("Create demo support ticket") {
+            ticketForm("")
+        }
+
+        heading("Ticket History")
+
+        val tickets = list(
+            state.getJSONArray("tickets")
+        ).reversed()
+
+        if (tickets.isEmpty()) {
+
+            text("No support tickets yet.")
+        }
+
+        tickets.forEach { ticket ->
+
+            val box = panel()
+
+            text(ticket.getString("id"), box, 13f, green, true)
+
+            text(ticket.getString("issue"), box, 17f, dark, true)
+
+            text(ticket.getString("description"), box)
+
+            text("Saved locally • Not sent", box)
+        }
+    }
+
+    private fun ticketForm(orderId: String) {
+
+        form(
+            "Demo support ticket",
+
+            linkedMapOf(
+                "order" to "Order ID (optional)",
+                "issue" to "Issue: missing, damaged, refund, other",
+                "description" to "Describe the problem"
+            ),
+
+            JSONObject().put("order", orderId)
+
+        ) { result ->
+
+            require(result.optString("issue").isNotBlank())
+
+            require(
+                result.optString("description").isNotBlank()
+            ) {
+                "Describe your issue."
+            }
+
+            result.put("id", "GST-" + UUID.randomUUID())
+
+            update("Support", "Ticket saved locally") {
+
+                it.getJSONArray("tickets").put(result)
+            }
+        }
+    }
+
+    private fun form(
+        title: String,
+        fields: LinkedHashMap<String, String>,
+        existing: JSONObject,
+        submit: (JSONObject) -> Unit
+    ) {
+
+        val form = LinearLayout(this).apply {
+
+            orientation = LinearLayout.VERTICAL
+
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+
+        val inputs = linkedMapOf<String, EditText>()
+
+        fields.forEach { (key, label) ->
+
+            val input = EditText(this).apply {
+
+                hint = label
+
+                setText(existing.optString(key, ""))
+
+                if (key in listOf(
+                    "mobile", "quantity", "pincode"
+                )) {
+
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                }
+
+                minHeight = dp(56)
+            }
+
+            form.addView(input)
+
+            inputs[key] = input
+        }
+
+        val scroller = ScrollView(this).apply {
+            addView(form)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+
+            .setTitle(title)
+
+            .setView(scroller)
+
+            .setNegativeButton("Cancel", null)
+
+            .setPositiveButton("Save", null)
+
+            .create()
+
+        dialog.show()
+
+        dialog.getButton(
+            AlertDialog.BUTTON_POSITIVE
+        ).setOnClickListener {
+
+            if (saving) return@setOnClickListener
+
+            try {
+
+                val result = JSONObject()
+
+                inputs.forEach { (key, field) ->
+
+                    result.put(
+                        key,
+                        field.text.toString().trim()
+                    )
+                }
+
+                submit(result)
+
+                dialog.dismiss()
+
+            } catch (e: Exception) {
+
+                toast(e.message ?: "Check your information.")
+            }
+        }
+    }
+
+    private fun select(
+        title: String,
+        options: List<String>,
+        callback: (String) -> Unit
+    ) {
+
+        AlertDialog.Builder(this)
+
+            .setTitle(title)
+
+            .setItems(options.toTypedArray()) { _, which ->
+
+                callback(options[which])
+            }
+
+            .show()
+    }
+
+    private fun confirm(
+        title: String,
+        action: () -> Unit
+    ) {
+
+        AlertDialog.Builder(this)
+
+            .setMessage(title)
+
+            .setNegativeButton("No", null)
+
+            .setPositiveButton("Yes") { _, _ ->
+                action()
+            }
+
+            .show()
+    }
+
+    private fun list(array: JSONArray): List<JSONObject> {
+
+        return List(array.length()) {
+            array.getJSONObject(it)
+        }
+    }
+
+    private fun jsonArray(
+        values: List<JSONObject>
+    ): JSONArray {
+
+        val result = JSONArray()
+
+        values.forEach {
+            result.put(it)
+        }
+
+        return result
+    }
+
+    private fun date(time: Long): String {
+
+        return DateFormat.getDateTimeInstance(
+            DateFormat.MEDIUM,
+            DateFormat.SHORT
+        ).format(Date(time))
+    }
+
+    private fun dp(value: Int): Int {
+
+        return (value * resources.displayMetrics.density)
+            .toInt()
+    }
+
+    private fun panel(
+        banner: Boolean = false
+    ): LinearLayout {
+
+        val box = LinearLayout(this).apply {
+
+            orientation = LinearLayout.VERTICAL
+
+            setBackgroundResource(
+                if (banner)
+                    R.drawable.banner
+                else
+                    R.drawable.card
+            )
+
+            val padding = dp(if (banner) 20 else 15)
+
+            setPadding(
+                padding, padding,
+                padding, padding
+            )
+        }
+
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        params.setMargins(0, dp(6), 0, dp(8))
+
+        content.addView(box, params)
+
+        return box
+    }
+
+    private fun heading(value: String) {
+
+        text(value, content, 21f, dark, true).apply {
+
+            setPadding(0, dp(18), 0, dp(10))
+        }
+    }
+
+    private fun text(
+        value: String,
+        parent: LinearLayout = content,
+        size: Float = 14f,
+        colour: Int = grey,
+        bold: Boolean = false
+    ): TextView {
+
+        val result = TextView(this).apply {
+
+            text = value
+
+            textSize = size
+
+            setTextColor(colour)
+
+            if (bold) {
+
+                setTypeface(null, Typeface.BOLD)
+            }
+
+            setPadding(0, dp(4), 0, dp(5))
+
+            setLineSpacing(dp(2).toFloat(), 1f)
+        }
+
+        parent.addView(result)
+
+        return result
+    }
+
+    private fun button(
+        value: String,
+        parent: LinearLayout = content,
+        primary: Boolean = true,
+        action: () -> Unit
+    ) {
+
+        val item = Button(this).apply {
+
+            text = value
+
+            isAllCaps = false
+
+            textSize = 14f
+
+            minHeight = dp(48)
+
+            gravity = Gravity.CENTER
+
+            backgroundTintList = null
+
+            background = GradientDrawable().apply {
+
+                cornerRadius = dp(13).toFloat()
+
+                setColor(
+                    if (primary)
+                        green
+                    else
+                        Color.parseColor("#E9F6EE")
+                )
+            }
+
+            setTextColor(
+                if (primary) Color.WHITE else green
+            )
+
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+
+            setOnClickListener {
+                action()
+            }
+        }
+
+        val params = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        params.setMargins(0, dp(5), 0, dp(5))
+
+        parent.addView(item, params)
+    }
+
+    private fun toast(message: String) {
+
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+}
+''')
+
+print("Android source project generated.")
+print("Application: GRAM SETU")
+print("Package: in.gramsetu.customer")
+print("Catalog records:", len(products))
+print("Product images are not included in this build.")
+```
+
+---
