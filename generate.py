@@ -512,6 +512,11 @@ Iodised Salt:25|Rock Salt:40|White Sugar:52|Jaggery:78|Brown Sugar:95
 Tamarind:55|Desiccated Coconut:75|Poppy Seeds:185|Sesame Seeds:65|Flattened Rice Flour:85
 """)
 
+group(G, "Family and Bulk Packs", "1 pack", "NEXT_DAY", """
+Basmati Rice 5 kg:599|Wheat Flour 5 kg:279|Toor Dal 5 kg:749|Sugar 5 kg:249|Sunflower Oil 5 L:799
+Mustard Oil 5 L:899|Refined Oil 5 L:749|Tea 1 kg:499|Dishwash Liquid 5 L:499|Laundry Detergent 5 kg:599
+""")
+
 # SNACKS AND BEVERAGES: 45
 
 group(S, "Snacks", "1 pack", "EXPRESS", """
@@ -600,6 +605,10 @@ Laptop Stand:799|Laptop Cooling Pad:999|Laptop Sleeve:699|Computer Monitor:8999|
 Digital Alarm Clock:499|Scientific Calculator:899|Digital Photo Frame:2999|FM Radio:899|Portable Voice Recorder:1999
 Smart Watch:1799|Fitness Band:1499|Digital Weighing Scale:899|Graphic Drawing Tablet:2999|Ebook Reader:9999
 """)
+group(E, "TV and Smart Entertainment", "1 unit", "SPECIAL", """
+32 Inch LED TV:8999|43 Inch 4K Smart TV:22999|55 Inch 4K Smart TV:38999|65 Inch QLED Smart TV:64999|Android TV Streaming Stick:2999
+Soundbar:5999|Home Theatre System:12999|Blu Ray Player:6999|DTH Set Top Box:1499|Surge Protector:899
+""")
 
 # MOBILE AND ACCESSORIES: 25
 
@@ -619,6 +628,11 @@ Pop Up Toaster:1499|Electric Rice Cooker:2199|Induction Cooktop:1999|Air Fryer:3
 Electric Egg Boiler:599|Roti Maker:2499|Food Processor:4999|Electric Chopper:1199|Yogurt Maker:999
 Ceiling Fan:1699|Table Fan:1399|Exhaust Fan:1299|Room Heater:1799|Steam Iron:1299
 Dry Iron:699|Garment Steamer:1699|Vacuum Cleaner:3499|Air Purifier:7999|Water Purifier:8999
+""")
+group(A, "Large Home Appliances", "1 unit", "SPECIAL", """
+190 L Single Door Refrigerator:12999|260 L Double Door Refrigerator:22999|340 L Frost Free Refrigerator:32999|7 kg Top Load Washing Machine:14999|8 kg Front Load Washing Machine:28999
+Semi Automatic Washing Machine:9999|1.5 Ton Split Air Conditioner:35999|1 Ton Window Air Conditioner:24999|20 L Microwave Oven:6999|28 L Convection Microwave Oven:12999
+Dishwasher:29999|Water Dispenser:8999
 """)
 
 # FASHION AND CLOTHING: 35
@@ -649,6 +663,13 @@ Measuring Tape:289|Spirit Level:350|Adjustable Spanner:399|Combination Pliers:29
 Hex Key Set:245|Socket Set:999|Rubber Mallet:299|Tool Storage Box:599|Woodworking Clamp:350
 Paint Roller:199|Paint Brush Set:245|Sandpaper Pack:99|Wall Putty:175|Wood Adhesive:145
 Electrical Insulation Tape:45|Cable Tie Pack:85|Door Handle:299|Cabinet Hinges:155|Furniture Caster Wheels:245
+""")
+group(T, "Power Tools and Plumbing", "1 unit", "NEXT_DAY", """
+Cordless Drill Machine:2499|Hammer Drill Machine:3299|Angle Grinder:2199|Circular Saw:3999|Jigsaw Machine:2899
+Welding Machine:5499|Pressure Washer:4999|Water Pump 0.5 HP:2999|Pipe Wrench:499|Plumbing Tool Kit:1499
+PVC Pipe 1 inch:199|CPVC Pipe 1 inch:249|PPR Pipe 25 mm:299|HDPE Pipe 25 mm:399|PVC Elbow Fitting:25
+Brass Ball Valve:249|Bib Cock Tap:299|Shower Set:799|MCB 32A:199|Modular Switch Socket:149
+LED Bulb 12W:99|LED Tube Light:199|Extension Board 4 Socket:499|Electrical Wire 1 sq mm:899|Distribution Board 8 Way:799
 """)
 
 # AGRICULTURE PRODUCTS: 20
