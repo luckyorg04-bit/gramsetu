@@ -2123,6 +2123,10 @@ class MainActivity : ComponentActivity() {
 
         button("Compare selected (${compareIds().size}/4)") { go("Compare") }
 
+        button("Price: $priceFilter") {
+            select("Filter by price", listOf("All prices", "Under ₹100", "₹100–₹500", "₹500–₹2,000", "₹2,000–₹10,000", "₹10,000+")) { priceFilter = it; render() }
+        }
+
         button("Delivery: $deliveryFilter") {
 
             select(
@@ -2148,7 +2152,7 @@ class MainActivity : ComponentActivity() {
 
                 "All" -> true
 
-                "In stock" -> stock(it) > 0
+                "In stock" -> stock(product) > 0
 
                 else -> product.getString("delivery") ==
                     deliveryFilter
