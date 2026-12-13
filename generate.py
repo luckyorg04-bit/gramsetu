@@ -1234,6 +1234,7 @@ import android.graphics.Color
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
+import android.util.LruCache
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
@@ -1340,7 +1341,11 @@ class MainActivity : ComponentActivity() {
 
     private val imageExecutor = Executors.newFixedThreadPool(3)
 
-    private val imageCache = ConcurrentHashMap<String, Bitmap>()
+    private val imageCache = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 1024L / 8L).toInt()
+    ) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
+    }
 
     private var sort = "Popular"
 
@@ -3955,7 +3960,7 @@ class MainActivity : ComponentActivity() {
         params.setMargins(0, dp(4), 0, dp(10))
         parent.addView(image, params)
         if (assetPath.isNotBlank()) {
-            val cached = imageCache[assetPath]
+            val cached = imageCache.get(assetPath)
             if (cached != null) {
                 image.setImageBitmap(cached)
             } else {
@@ -3963,9 +3968,9 @@ class MainActivity : ComponentActivity() {
                     try {
                         val bitmap = assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
                         if (bitmap != null) {
-                            imageCache.putIfAbsent(assetPath, bitmap)
+                            imageCache.put(assetPath, bitmap)
                             runOnUiThread {
-                                if (image.isAttachedToWindow) image.setImageBitmap(imageCache[assetPath] ?: bitmap)
+                                if (image.isAttachedToWindow) image.setImageBitmap(imageCache.get(assetPath) ?: bitmap)
                             }
                         }
                     } catch (_: Exception) {
