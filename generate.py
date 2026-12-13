@@ -899,7 +899,7 @@ CATEGORY_IMAGE_URLS = {
     W: "https://img.pixelz.com/blog/glossary-retouching-product-images/glossary-retouching-product-images-bn.jpg?w=900",
     X: "https://jjfpzfhyflenxfpaegvo.supabase.co/storage/v1/object/public/assets/offers/7185930e-d7bb-4fd5-930d-f79d47ab5935/hero.webp?v=c215f01ef316523c49af18987f4b80927a530807",
     T: "https://image.made-in-china.com/2f0j00fwkizotIvQcu/High-Quality-Electrical-Tool-Box-Household-Tool-Kit-Yellow-Set-Customized-Packing-Cordless-Power-Tools-Combo-Set-for-Woodworking.webp",
-    R: "https://organicbazar.net/cdn/shop/collections/Bundles_Icon_organic_bazar_gardening_tools_fertilizers_grow_bags_seeds_grow_bags_seeds_bundles.png?v=1766987215",
+    R: "https://organicbazar.net/cdn/shop/collections/Bundles_Icon_organic_bazar_gardening_tools_fertilizers_grow_bags_seeds_bundles.png?v=1766987215",
     U: "https://blockandchisel.co.za/cdn/shop/files/main-road_2.jpg?v=1772617593&width=900",
     N: "https://www.katestreasures15.co.uk/cdn/shop/collections/image_8.jpg?v=1775850125",
     Y: "https://chinamall.co.ke/images/black-friday/products/product-stationery.webp",
@@ -926,15 +926,30 @@ for category, image_url in CATEGORY_IMAGE_URLS.items():
         print("Image download unavailable:", category, str(error)[:160])
 
 if image_success == 0:
-    print("WARNING: no category images downloaded; build will use fallback artwork.")
-else:
-    first_image = next(catalog_assets.glob("*.jpg"))
-    for category in CATEGORY_IMAGE_URLS:
-        destination = catalog_assets / f"{category_slug(category)}.jpg"
-        if not destination.exists():
-            destination.write_bytes(first_image.read_bytes())
+    try:
+        fallback_request = Request(
+            "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=82",
+            headers={"User-Agent": "GRAM-SETU-Android-Catalog/1.0"}
+        )
+        with urlopen(fallback_request, timeout=20) as response:
+            fallback_bytes = response.read(3_500_001)
+        if fallback_bytes.startswith((bytes([255, 216]), bytes([137]) + b"PNG", b"RIFF")):
+            (catalog_assets / "fallback.jpg").write_bytes(fallback_bytes)
+            image_success = 1
+    except Exception as error:
+        print("Fallback image download unavailable:", str(error)[:160])
 
-print(f"Catalogue category images: {image_success}/{len(CATEGORY_IMAGE_URLS)} downloaded")
+available_images = list(catalog_assets.glob("*.jpg"))
+if not available_images:
+    raise RuntimeError("Catalogue image download failed; refusing to build an image-empty shopping app.")
+
+first_image = available_images[0]
+for category in CATEGORY_IMAGE_URLS:
+    destination = catalog_assets / f"{category_slug(category)}.jpg"
+    if not destination.exists():
+        destination.write_bytes(first_image.read_bytes())
+
+print(f"Catalogue category images: {image_success}/{len(CATEGORY_IMAGE_URLS)} downloaded; all 20 categories have local images.")
 
 
 # -------------------------------------------------
