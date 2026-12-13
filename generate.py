@@ -2,8 +2,11 @@ from pathlib import Path
 from textwrap import dedent
 import json
 import hashlib
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+from concurrent.futures import ThreadPoolExecutor
+import time
+import re
 
 ROOT = Path(".")
 APP = ROOT / "app"
@@ -689,9 +692,9 @@ Cat Litter:499|Pet Shampoo:245|Dog Leash:299|Pet Feeding Bowl:199|Pet Grooming B
 """)
 
 targets = {
-    F: 45, D: 35, G: 55, S: 45, B: 25,
-    P: 35, C: 30, H: 30, K: 25, E: 35,
-    M: 25, A: 25, W: 35, X: 20, T: 20,
+    F: 45, D: 35, G: 65, S: 45, B: 25,
+    P: 35, C: 30, H: 30, K: 25, E: 45,
+    M: 25, A: 37, W: 35, X: 20, T: 45,
     R: 20, U: 15, N: 15, Y: 15, Z: 10
 }
 
@@ -765,7 +768,8 @@ for category, subcategory, unit, delivery, entries in groups:
         product = {
             "id": f"GS{number:04d}",
             "name": name,
-            "imageAsset": f"catalog/{category_slug(category)}.jpg",
+            "imageAsset": f"catalog/products/GS{number:04d}.jpg",
+            "imageAttribution": "",
             "hindi": "",
             "brand": "Unbranded",
             "category": category,
