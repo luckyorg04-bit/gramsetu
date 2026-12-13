@@ -108,7 +108,6 @@ kapt {
 dependencies {
 
     implementation("androidx.core:core-ktx:1.15.0")
-    implementation("io.coil-kt:coil:2.7.0")
 
     implementation("androidx.activity:activity-ktx:1.9.3")
 
@@ -1112,6 +1111,8 @@ import android.os.Looper
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -1123,7 +1124,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ScrollView
-import coil.load
+import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import android.widget.TextView
 import android.widget.Toast
 
@@ -1188,6 +1191,10 @@ class MainActivity : ComponentActivity() {
     private var activeCoupon = ""
 
     private var payment = "COD"
+
+    private val imageExecutor = Executors.newFixedThreadPool(3)
+
+    private val imageCache = ConcurrentHashMap<String, Bitmap>()
 
     private var sort = "Popular"
 
@@ -3736,15 +3743,22 @@ class MainActivity : ComponentActivity() {
             setBackgroundResource(R.drawable.card)
             clipToOutline = true
             contentDescription = "Product image"
-            load(url) {
-                crossfade(true)
-                placeholder(android.R.drawable.ic_menu_gallery)
-                error(android.R.drawable.ic_menu_report_image)
-            }
+            setImageResource(android.R.drawable.ic_menu_gallery)
         }
         val params = LinearLayout.LayoutParams(width, dp(height))
         params.setMargins(0, dp(4), 0, dp(10))
         parent.addView(image, params)
+        if (url.isNotBlank()) {
+            imageCache[url]?.let { image.setImageBitmap(it) } ?: imageExecutor.execute {
+                try {
+                    val bitmap = URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+                    if (bitmap != null) {
+                        imageCache[url] = bitmap
+                        runOnUiThread { if (image.isAttachedToWindow) image.setImageBitmap(bitmap) }
+                    }
+                } catch (_: Exception) { }
+            }
+        }
         return image
     }
 
