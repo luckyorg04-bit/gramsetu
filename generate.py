@@ -1677,51 +1677,45 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun bottomNavigation() {
-
         navigation.removeAllViews()
-
-        val pages = listOf(
-            "Home", "Categories", "Search",
-            "Wishlist", "Profile"
+        navigation.setPadding(dp(5), dp(5), dp(5), dp(5))
+        val tabs = listOf(
+            Triple("Home", "⌂", "Home"),
+            Triple("Categories", "▦", "Categories"),
+            Triple("Search", "⌕", "Search"),
+            Triple("Wishlist", "♡", "Saved"),
+            Triple("Profile", "◉", "Profile")
         )
-
-        pages.forEach { destination ->
-
-            val item = TextView(this).apply {
-
-                text = if (destination == "Wishlist")
-                    "Saved"
-                else destination
-
-                textSize = 12f
-
+        tabs.forEach { (destination, symbol, label) ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-
-                setTypeface(null, Typeface.BOLD)
-
-                setTextColor(
-                    if (page == destination)
-                        green else grey
-                )
-
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(2), dp(3), dp(2), dp(3))
                 setOnClickListener {
-
                     go(destination)
-
-                    if (destination == "Search") {
-                        search.requestFocus()
-                    }
+                    if (destination == "Search") search.requestFocus()
                 }
             }
-
-            navigation.addView(
-                item,
-                LinearLayout.LayoutParams(
-                    0,
-                    dp(60),
-                    1f
-                )
-            )
+            val active = page == destination || (destination == "Search" && page == "Category")
+            val colour = if (active) green else grey
+            TextView(this).apply {
+                text = symbol
+                textSize = 21f
+                gravity = Gravity.CENTER
+                setTextColor(colour)
+                item.addView(this)
+            }
+            TextView(this).apply {
+                text = label
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(colour)
+                item.addView(this)
+            }
+            navigation.addView(item, LinearLayout.LayoutParams(0, dp(54), 1f))
         }
     }
 
