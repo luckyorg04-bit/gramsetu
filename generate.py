@@ -3611,9 +3611,9 @@ class MainActivity : ComponentActivity() {
             result.put("id", "GST-" + UUID.randomUUID())
             result.put("created", System.currentTimeMillis())
 
-            update("Support", "Ticket saved locally")
-
+            update("Support", "Ticket saved locally") {
                 it.getJSONArray("tickets").put(result)
+                notifyLocal(it, "Support ticket created: " + result.optString("id"))
             }
         }
     }
