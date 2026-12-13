@@ -2223,6 +2223,7 @@ class MainActivity : ComponentActivity() {
                 val id = product.getString("id")
 
                 val box = panel()
+                photo(box, product.optString("imageUrl"), 132, LinearLayout.LayoutParams.MATCH_PARENT)
 
                 text(
                     product.getString("name"),
@@ -2420,6 +2421,7 @@ class MainActivity : ComponentActivity() {
             val p = productMap[id] ?: return@forEach
 
             val box = panel()
+            photo(box, p.optString("imageUrl"), 132, LinearLayout.LayoutParams.MATCH_PARENT)
 
             text(p.getString("name"), box, 16f, dark, true)
 
@@ -2826,6 +2828,10 @@ class MainActivity : ComponentActivity() {
             list(
                 order.getJSONArray("items")
             ).forEach { item ->
+
+                productMap[item.optString("id")]?.let { product ->
+                    photo(box, product.optString("imageUrl"), 92, LinearLayout.LayoutParams.MATCH_PARENT)
+                }
 
                 text(
                     "${item.getString("name")} × " +
