@@ -1260,6 +1260,8 @@ class MainActivity : ComponentActivity() {
     private var selectedRequestId = ""
     private var selectedTicketId = ""
     private var selectedCouponCode = ""
+    private var selectedNotificationMessage = ""
+    private var selectedNotificationTime = 0L
 
     private var formTitle = ""
     private var formReturnPage = "Profile"
@@ -1666,6 +1668,7 @@ class MainActivity : ComponentActivity() {
             "Coupons" -> coupons()
             "CouponDetails" -> couponDetails()
             "Notifications" -> notifications()
+            "NotificationDetails" -> notificationDetails()
             "Form" -> formPage()
             "Select" -> selectPage()
             "Privacy" -> privacyPage()
@@ -3505,8 +3508,12 @@ class MainActivity : ComponentActivity() {
             val box = panel()
 
             text(item.getString("message"), box, 15f, dark, true)
-
             text(date(item.getLong("time")), box)
+            button("View notification", box, false) {
+                selectedNotificationMessage = item.optString("message")
+                selectedNotificationTime = item.optLong("time")
+                go("NotificationDetails")
+            }
         }
 
         button("Clear notifications", content, false) {
@@ -3515,6 +3522,15 @@ class MainActivity : ComponentActivity() {
                 it.put("notifications", JSONArray())
             }
         }
+    }
+
+    private fun notificationDetails() {
+        heading("Notification details")
+        val card = panel()
+        text(selectedNotificationMessage, card, 19f, dark, true)
+        if (selectedNotificationTime > 0L) text(date(selectedNotificationTime), card, 13f, grey)
+        text("This notification is stored locally on this device.", card, 12f, grey)
+        button("Back to notifications", content, false) { go("Notifications") }
     }
 
     private fun support() {
