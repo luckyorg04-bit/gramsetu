@@ -1216,6 +1216,7 @@ class MainActivity : ComponentActivity() {
     private val pageHistory = mutableListOf<String>()
 
     private var gpsSummary = ""
+    private var currentLocationLabel = ""
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -1617,7 +1618,7 @@ class MainActivity : ComponentActivity() {
         addressLabel.text = selectedAddress()?.let {
             "Deliver to " + it.optString("area") +
                 ", " + it.optString("city") + "  ▾"
-        } ?: "Add delivery address  ▾"
+        } ?: currentLocationLabel.ifBlank { "Add delivery address  ▾" }
 
         search.visibility = if (
             page in listOf("Home", "Search", "Category")
@@ -1707,64 +1708,70 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun home() {
+        val loc = panel(true)
+        loc.setBackgroundResource(R.drawable.card)
+        val locRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        text("●", locRow, 22f, green, true)
+        val locCopy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        text("Delivering to", locCopy, 12f, grey)
+        text(currentLocationLabel.ifBlank { selectedAddress()?.let { it.optString("area") + ", " + it.optString("city") } ?: "Set your delivery location" }, locCopy, 15f, dark, true)
+        locRow.addView(locCopy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val change = Button(this).apply { text = "Change"; isAllCaps = false; setTextColor(Color.WHITE); background = GradientDrawable().apply { cornerRadius = dp(20).toFloat(); setColor(green) }; setOnClickListener { addressReturn = "Home"; go("Addresses") } }
+        locRow.addView(change); loc.addView(locRow)
 
-        val banner = panel(true)
+        val hero = panel(true)
+        val heroRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        text("Everything you need. Closer to home.", copy, 23f, Color.WHITE, true)
+        text("WELCOME10 • Save 10% on eligible orders", copy, 12f, Color.WHITE)
+        button("Shop Now  →", copy) { go("Search") }
+        heroRow.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        photo(heroRow, categoryImage("Fruits & Vegetables"), 150, dp(130)); hero.addView(heroRow)
 
-        text(
-            "Everything you need.\nCloser to home.",
-            banner,
-            26f,
-            Color.WHITE,
-            true
-        )
-
-        text(
-            "WELCOME10 • Save 10% on eligible orders",
-            banner,
-            14f,
-            Color.WHITE
-        )
-
-        photo(content, categoryImage("Grocery & Staples"), 176, LinearLayout.LayoutParams.MATCH_PARENT)
-
-        heading("Shop by category")
-        text("${products.size} products • ${products.map { it.getString("category") }.distinct().size} categories", content, 13f, grey)
-        categoryGrid(orderedCategoryNames().take(8))
-
-        button("Browse all categories") {
-            go("Categories")
+        heading("Shop by Category")
+        val stripScroll = android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        orderedCategoryNames().take(6).forEach { name ->
+            val tile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(5), dp(5), dp(5), dp(5)); setOnClickListener { category = name; deliveryFilter = "All"; go("Category") } }
+            photo(tile, categoryImage(name), 76, dp(88))
+            text(name, tile, 11f, dark, true).gravity = Gravity.CENTER
+            strip.addView(tile, LinearLayout.LayoutParams(dp(102), LinearLayout.LayoutParams.WRAP_CONTENT))
         }
+        stripScroll.addView(strip); content.addView(stripScroll)
+        val seeAll = TextView(this).apply { text = "See all categories  →"; textSize = 13f; setTextColor(green); gravity = Gravity.END; setPadding(0, dp(8), 0, dp(8)); setOnClickListener { go("Categories") } }
+        content.addView(seeAll)
 
-        button("Request Any Product") {
-            go("Requests")
-        }
+        heading("Offers & Deals")
+        promoCard("Fresh picks, better prices", "Save on fruits & vegetables", "Fruits & Vegetables", "Explore Fresh Deals")
+        promoCard("Daily essentials for less", "Special savings on grocery & staples", "Grocery & Staples", "Shop Grocery")
+        promoCard("Everyday dairy favourites", "Great value on milk & dairy", "Milk & Dairy", "Shop Dairy")
+        promoCard("Refresh your routine", "Offers on personal care essentials", "Personal Care", "Explore Offers")
 
-        heading("Express delivery")
-
-        text("Selected essentials • Estimated delivery 30–60 minutes")
-
+        heading("Popular Products")
+        productGrid(products.filter { it.optBoolean("bestSeller") }.take(8))
+        heading("Express Delivery")
+        text("Selected local essentials • Estimated 30–60 minutes", content, 12f, grey)
         productGrid(products.filter { it.getString("delivery") == "EXPRESS" }.take(6))
-
-        heading("Next-day collection")
-
-        productGrid(products.filter { it.getString("delivery") == "NEXT_DAY" }.take(6))
-
-        heading("Best sellers")
-
-        productGrid(products.filter { it.optBoolean("bestSeller") }.take(6))
-
-        heading("Special orders")
-
-        productGrid(products.filter { it.getString("delivery") == "SPECIAL" }.take(4))
-
-        button("Explore all ${products.size} products") {
-
-            deliveryFilter = "All"
-
-            go("Search")
-        }
+        heading("Next-day Collection")
+        productGrid(products.filter { it.getString("delivery") == "NEXT_DAY" }.take(4))
+        val request = panel()
+        text("Need something special?", request, 18f, dark, true)
+        text("Send us a product request and we will help source it.", request, 13f, grey)
+        button("Request Any Product", request) { go("Requests") }
+        button("Explore all products") { deliveryFilter = "All"; go("Search") }
     }
 
+    private fun promoCard(title: String, subtitle: String, categoryName: String, action: String) {
+        val card = panel()
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        text(title, copy, 17f, green, true)
+        text(subtitle, copy, 12f, dark)
+        button(action, copy) { category = categoryName; deliveryFilter = "All"; go("Category") }
+        row.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        photo(row, categoryImage(categoryName), 112, dp(128))
+        card.addView(row)
+    }
     private fun categories() {
 
         heading("Shop by category")
