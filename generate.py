@@ -853,92 +853,149 @@ for p in products:
     )
 
 
-write(
-    ASSETS / "products.json",
-    json.dumps(
-        products,
-        ensure_ascii=False,
-        separators=(",", ":")
-    )
-)
-
-print("Catalog generated:", len(products))
+print("Catalog records prepared:", len(products))
 print("Categories:", len(targets))
 
-# Download curated local category photography during the Android build.
-# The APK bundles these assets so catalogue images work without network access.
-CATEGORY_IMAGE_URLS = {
-    F: "https://ghers.ae/cdn/shop/collections/szGT4cYthCPpXeZFKsHY.png?format=webp&v=1756828321&width=900",
-    D: "https://www.purityprayag.com/cdn/shop/collections/Dairy_-_cover_pic.png?v=1770632694",
-    G: "https://www.theinternationalfoodstore.com/cdn/shop/files/Basket1_1024x1024%402x.png?v=1769657892",
-    S: "https://buymotesmart.com/uploads/category/1777642362Snacks%20%26%20Munchies_thumb.png",
-    B: "https://www.zipgro.in/cdn/shop/collections/rn-image_picker_lib_temp_39b6149b-d829-4783-8360-f5d81830c3c3.png?v=1769068789",
-    P: "https://bazaarbandhu.com/assets/cat-personal-BFmqqD6v.png",
-    C: "https://www.rrmakeupproducts.com/cdn/shop/collections/beauty_products_in_cream_color_background.jpg?v=1735305982&width=900",
-    H: "https://cdn.grofers.com/app/images/products/sliding_image/524652a.jpg",
-    K: "https://vibrantindiafair.com/assets/assets/Images/imgData/kitchenware.jpg",
-    E: "https://assets.zyrosite.com/cdn-cgi/image/format%3Dauto%2Cw%3D900%2Ch%3D700%2Cfit%3Dcontain%2Cf%3Djpeg/Awv8jKk3Rrs2BZgm/9964a202c67115b1f40714082848c312-m6L21qwX4ysQ7WzV.jpg",
-    M: "https://assets.zyrosite.com/cdn-cgi/image/format%3Dauto%2Cw%3D900%2Ch%3D700%2Cfit%3Dcontain%2Cf%3Djpeg/Awv8jKk3Rrs2BZgm/9964a202c67115b1f40714082848c312-m6L21qwX4ysQ7WzV.jpg",
-    A: "https://tiimg.tistatic.com/fp/1/008/512/electric-home-appliance--645.jpg",
-    W: "https://img.pixelz.com/blog/glossary-retouching-product-images/glossary-retouching-product-images-bn.jpg?w=900",
-    X: "https://jjfpzfhyflenxfpaegvo.supabase.co/storage/v1/object/public/assets/offers/7185930e-d7bb-4fd5-930d-f79d47ab5935/hero.webp?v=c215f01ef316523c49af18987f4b80927a530807",
-    T: "https://image.made-in-china.com/2f0j00fwkizotIvQcu/High-Quality-Electrical-Tool-Box-Household-Tool-Kit-Yellow-Set-Customized-Packing-Cordless-Power-Tools-Combo-Set-for-Woodworking.webp",
-    R: "https://organicbazar.net/cdn/shop/collections/Bundles_Icon_organic_bazar_gardening_tools_fertilizers_grow_bags_seeds_bundles.png?v=1766987215",
-    U: "https://blockandchisel.co.za/cdn/shop/files/main-road_2.jpg?v=1772617593&width=900",
-    N: "https://www.cleanideias.com/products/kit-escolar.jpg",
-    Y: "https://bikroymart.com.bd/storage/category/VxrvAE3i978NIo3edKVfHMliXpFnwYJRsaPKW8Ej.webp",
-    Z: "https://imageproxy.wolt.com/assets/69a80c83e2de7f22b84d8245",
-}
-
+# Download distinct, openly licensed photographs for every product and category.
+# Product images are stored offline in the APK; no category-level product-image reuse.
 catalog_assets = ASSETS / "catalog"
-catalog_assets.mkdir(parents=True, exist_ok=True)
-image_success = 0
-for category, image_url in CATEGORY_IMAGE_URLS.items():
-    destination = catalog_assets / f"{category_slug(category)}.jpg"
+product_assets = catalog_assets / "products"
+category_assets = catalog_assets / "categories"
+product_assets.mkdir(parents=True, exist_ok=True)
+category_assets.mkdir(parents=True, exist_ok=True)
+
+def openverse_search(query):
+    params = {
+        "q": query,
+        "page_size": 20,
+        "license": "cc0,pdm,by,by-sa",
+        "category": "photograph",
+        "size": "medium",
+        "mature": "false"
+    }
+    url = "https://api.openverse.org/v1/images/?" + urlencode(params)
+    request = Request(url, headers={"User-Agent": "GRAM-SETU-Catalog/1.0"})
+    with urlopen(request, timeout=35) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    return payload.get("results", [])
+
+def search_candidates(query):
+    last_error = None
+    for attempt in range(4):
+        try:
+            return openverse_search(query)
+        except Exception as error:
+            last_error = error
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"Openverse search failed for {query}: {last_error}")
+
+def image_tokens(value):
+    return {token.lower() for token in re.findall(r"[a-z0-9]+", value) if len(token) > 2}
+
+def fetch_image_bytes(url):
+    request = Request(url, headers={"User-Agent": "GRAM-SETU-Catalog/1.0"})
+    with urlopen(request, timeout=35) as response:
+        data = response.read(2_500_001)
+    if len(data) < 2500 or len(data) > 2_500_000:
+        raise ValueError("Image size outside allowed range")
+    if not data.startswith((bytes([255, 216]), bytes([137]) + b"PNG", b"RIFF", b"GIF8")):
+        raise ValueError("Unsupported image content")
+    return data
+
+def choose_candidate(results, query, used_ids):
+    wanted = image_tokens(query)
+    for item in results:
+        image_id = item.get("id", "")
+        searchable = image_tokens(item.get("title", "") + " " + " ".join(
+            str(tag.get("name", "")) if isinstance(tag, dict) else str(tag)
+            for tag in item.get("tags", [])
+        ))
+        overlap = wanted.intersection(searchable)
+        if not image_id or image_id in used_ids or not overlap:
+            continue
+        if len(overlap) / max(1, len(wanted)) >= 0.34:
+            if item.get("thumbnail") or item.get("url"):
+                return item
+    return None
+
+used_image_ids = set()
+category_image_metadata = {}
+for category in targets:
+    results = search_candidates(category + " category product photograph")
+    chosen = choose_candidate(results, category, used_image_ids)
+    if chosen is None:
+        raise RuntimeError(f"No distinct category photograph found for {category}")
+    image_bytes = fetch_image_bytes(chosen.get("thumbnail") or chosen["url"])
+    used_image_ids.add(chosen["id"])
+    (category_assets / f"{category_slug(category)}.jpg").write_bytes(image_bytes)
+    category_image_metadata[category] = {
+        "title": chosen.get("title", ""),
+        "creator": chosen.get("creator", ""),
+        "license": chosen.get("license", ""),
+        "licenseUrl": chosen.get("license_url", ""),
+        "sourceUrl": chosen.get("foreign_landing_url", ""),
+        "imageId": chosen["id"]
+    }
+    print("Category image verified:", category)
+
+def product_search_task(product):
+    query = product["name"] + " " + product["subcategory"] + " product photograph"
+    return product["id"], query, search_candidates(query)
+
+with ThreadPoolExecutor(max_workers=2) as executor:
+    search_results = list(executor.map(product_search_task, products))
+
+image_attributions = []
+missing_images = []
+for product_id, query, results in search_results:
+    product = next(item for item in products if item["id"] == product_id)
+    chosen = choose_candidate(results, product["name"], used_image_ids)
+    if chosen is None:
+        alternate = search_candidates(product["name"] + " " + product["category"] + " photograph")
+        chosen = choose_candidate(alternate, product["name"], used_image_ids)
+    if chosen is None:
+        missing_images.append(product["name"])
+        continue
     try:
-        request = Request(image_url, headers={"User-Agent": "GRAM-SETU-Android-Catalog/1.0"})
-        with urlopen(request, timeout=18) as response:
-            image_bytes = response.read(3_500_001)
-        if len(image_bytes) > 3_500_000 or len(image_bytes) < 2048:
-            raise ValueError("Image response size outside expected range")
-        if not image_bytes.startswith((bytes([255, 216]), bytes([137]) + b"PNG", b"RIFF", b"GIF8")):
-            raise ValueError("Image response is not a supported image")
-        destination.write_bytes(image_bytes)
-        image_success += 1
-        print("Downloaded catalogue image:", category)
-    except Exception as error:
-        print("Image download unavailable:", category, str(error)[:160])
+        image_bytes = fetch_image_bytes(chosen.get("thumbnail") or chosen["url"])
+    except Exception:
+        missing_images.append(product["name"])
+        continue
+    used_image_ids.add(chosen["id"])
+    image_path = product_assets / f"{product_id}.jpg"
+    image_path.write_bytes(image_bytes)
+    attribution = {
+        "productId": product_id,
+        "productName": product["name"],
+        "imageTitle": chosen.get("title", ""),
+        "creator": chosen.get("creator", ""),
+        "license": chosen.get("license", ""),
+        "licenseUrl": chosen.get("license_url", ""),
+        "sourceUrl": chosen.get("foreign_landing_url", ""),
+        "imageId": chosen["id"]
+    }
+    product["imageAttribution"] = attribution
+    image_attributions.append(attribution)
+    print("Product image verified:", product_id, product["name"])
 
-if image_success == 0:
-    try:
-        fallback_request = Request(
-            "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=82",
-            headers={"User-Agent": "GRAM-SETU-Android-Catalog/1.0"}
-        )
-        with urlopen(fallback_request, timeout=20) as response:
-            fallback_bytes = response.read(3_500_001)
-        if fallback_bytes.startswith((bytes([255, 216]), bytes([137]) + b"PNG", b"RIFF")):
-            (catalog_assets / "fallback.jpg").write_bytes(fallback_bytes)
-            image_success = 1
-    except Exception as error:
-        print("Fallback image download unavailable:", str(error)[:160])
+if missing_images:
+    raise RuntimeError(
+        f"Missing unique product images for {len(missing_images)} items: "
+        + ", ".join(missing_images[:35])
+    )
+if len(list(product_assets.glob("*.jpg"))) != len(products):
+    raise RuntimeError("Product image asset count does not match the product catalogue.")
+if len(list(category_assets.glob("*.jpg"))) != len(targets):
+    raise RuntimeError("Category image asset count does not match the category catalogue.")
+if len(used_image_ids) != len(products) + len(targets):
+    raise RuntimeError("Duplicate image IDs detected in the catalogue.")
 
-available_images = list(catalog_assets.glob("*.jpg"))
-if not available_images:
-    raise RuntimeError("Catalogue image download failed; refusing to build an image-empty shopping app.")
-
-first_image = available_images[0]
-for category in CATEGORY_IMAGE_URLS:
-    destination = catalog_assets / f"{category_slug(category)}.jpg"
-    if not destination.exists():
-        destination.write_bytes(first_image.read_bytes())
-
-print(f"Catalogue category images: {image_success}/{len(CATEGORY_IMAGE_URLS)} downloaded; all 20 categories have local images.")
-
-
-# -------------------------------------------------
-# ROOM DATABASE
-# -------------------------------------------------
+write(ASSETS / "products.json", json.dumps(products, ensure_ascii=False, separators=(",", ":")))
+write(ASSETS / "image_attributions.json", json.dumps({
+    "categories": category_image_metadata,
+    "products": image_attributions
+}, ensure_ascii=False, indent=2))
+print(f"Unique offline images verified: {len(products)} products + {len(targets)} categories.")
 
 write(JAVA / "StoreDatabase.kt", r'''
 package com.gramsetu.customer
@@ -3868,10 +3925,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun categoryImage(name: String): String {
-        return products.firstOrNull { it.optString("category") == name }
-            ?.optString("imageAsset")
-            ?.takeIf { it.isNotBlank() }
-            ?: products.firstOrNull()?.optString("imageAsset").orEmpty()
+        return "catalog/categories/" + categorySlug(name) + ".jpg"
+    }
+
+    private fun categorySlug(value: String): String {
+        return java.security.MessageDigest.getInstance("SHA-1")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .take(6).joinToString("") { "%02x".format(it) }
     }
 
     private fun photo(parent: LinearLayout, assetPath: String, height: Int, width: Int): ImageView {
