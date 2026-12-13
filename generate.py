@@ -3508,83 +3508,61 @@ class MainActivity : ComponentActivity() {
         existing: JSONObject,
         submit: (JSONObject) -> Unit
     ) {
+        formTitle = title
+        formFields = LinkedHashMap(fields)
+        formExisting = JSONObject(existing.toString())
+        formSubmit = submit
+        page = "Form"
+        render()
+    }
 
-        val form = LinearLayout(this).apply {
-
-            orientation = LinearLayout.VERTICAL
-
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-        }
-
+    private fun formPage() {
+        heading(formTitle)
+        text("Enter the details below. Required fields are validated before saving.", content, 13f, grey)
         val inputs = linkedMapOf<String, EditText>()
-
-        fields.forEach { (key, label) ->
-
+        formFields.forEach { (key, label) ->
+            text(label, content, 13f, dark, true)
             val input = EditText(this).apply {
-
                 hint = label
-
-                setText(existing.optString(key, ""))
-
-                if (key in listOf(
-                    "mobile", "quantity", "pincode"
-                )) {
-
+                setText(formExisting.optString(key, ""))
+                setSingleLine(key !in listOf("specifications", "notes", "description", "landmark"))
+                if (key in listOf("mobile", "quantity", "pincode")) {
                     inputType = InputType.TYPE_CLASS_NUMBER
+                } else if (key in listOf("email")) {
+                    inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                } else if (key in listOf("url")) {
+                    inputType = InputType.TYPE_TEXT_VARIATION_URI
                 }
-
-                minHeight = dp(56)
+                minHeight = dp(52)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = GradientDrawable().apply {
+                    setColor(Color.WHITE)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), Color.parseColor("#DCE8E0"))
+                }
             }
-
-            form.addView(input)
-
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, dp(3), 0, dp(10))
+            content.addView(input, params)
             inputs[key] = input
         }
-
-        val scroller = ScrollView(this).apply {
-            addView(form)
-        }
-
-        val dialog = AlertDialog.Builder(this)
-
-            .setTitle(title)
-
-            .setView(scroller)
-
-            .setNegativeButton("Cancel", null)
-
-            .setPositiveButton("Save", null)
-
-            .create()
-
-        dialog.show()
-
-        dialog.getButton(
-            AlertDialog.BUTTON_POSITIVE
-        ).setOnClickListener {
-
-            if (saving) return@setOnClickListener
-
+        button("Save and continue") {
             try {
-
                 val result = JSONObject()
-
                 inputs.forEach { (key, field) ->
-
-                    result.put(
-                        key,
-                        field.text.toString().trim()
-                    )
+                    result.put(key, field.text.toString().trim())
                 }
-
-                submit(result)
-
-                dialog.dismiss()
-
+                formSubmit?.invoke(result)
             } catch (e: Exception) {
-
                 toast(e.message ?: "Check your information.")
             }
+        }
+        button("Cancel", content, false) {
+            formSubmit = null
+            go("Profile")
         }
     }
 
@@ -3593,17 +3571,30 @@ class MainActivity : ComponentActivity() {
         options: List<String>,
         callback: (String) -> Unit
     ) {
+        selectTitle = title
+        selectOptions = options
+        selectReturnPage = page
+        selectCallback = callback
+        page = "Select"
+        render()
+    }
 
-        AlertDialog.Builder(this)
-
-            .setTitle(title)
-
-            .setItems(options.toTypedArray()) { _, which ->
-
-                callback(options[which])
+    private fun selectPage() {
+        heading(selectTitle)
+        selectOptions.forEach { option ->
+            button(option) {
+                val callback = selectCallback
+                val destination = selectReturnPage
+                selectCallback = null
+                page = destination
+                callback?.invoke(option)
+                render()
             }
-
-            .show()
+        }
+        button("Cancel", content, false) {
+            selectCallback = null
+            go(selectReturnPage)
+        }
     }
 
     private fun confirm(
