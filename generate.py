@@ -1735,21 +1735,11 @@ class MainActivity : ComponentActivity() {
             fetchCurrentLocation()
         }
 
-        photo(content, "https://loremflickr.com/1200/650/grocery,vegetables,shopping?lock=610", 174, LinearLayout.LayoutParams.MATCH_PARENT)
+        photo(content, categoryImage("Grocery & Staples"), 176, LinearLayout.LayoutParams.MATCH_PARENT)
 
         heading("Shop by category")
-
-        text("${products.size} products • 20 categories", content, 13f, grey)
-
-        products.map { it.getString("category") }.distinct().take(8).forEach { name ->
-            val tile = panel()
-            photo(tile, categoryImage(name), 104, LinearLayout.LayoutParams.MATCH_PARENT)
-            text(name, tile, 15f, dark, true)
-            button("Explore") {
-                category = name
-                go("Category")
-            }
-        }
+        text("${products.size} products • ${products.map { it.getString("category") }.distinct().size} categories", content, 13f, grey)
+        categoryGrid(products.map { it.getString("category") }.distinct())
 
         button("Browse all categories") {
             go("Categories")
@@ -1763,35 +1753,19 @@ class MainActivity : ComponentActivity() {
 
         text("Selected essentials • Estimated delivery 30–60 minutes")
 
-        products.filter {
-            it.getString("delivery") == "EXPRESS"
-        }.take(4).forEach {
-            productCard(it)
-        }
+        productGrid(products.filter { it.getString("delivery") == "EXPRESS" }.take(6))
 
         heading("Next-day collection")
 
-        products.filter {
-            it.getString("delivery") == "NEXT_DAY"
-        }.take(4).forEach {
-            productCard(it)
-        }
+        productGrid(products.filter { it.getString("delivery") == "NEXT_DAY" }.take(6))
 
         heading("Best sellers")
 
-        products.filter {
-            it.optBoolean("bestSeller")
-        }.take(4).forEach {
-            productCard(it)
-        }
+        productGrid(products.filter { it.optBoolean("bestSeller") }.take(6))
 
         heading("Special orders")
 
-        products.filter {
-            it.getString("delivery") == "SPECIAL"
-        }.take(2).forEach {
-            productCard(it)
-        }
+        productGrid(products.filter { it.getString("delivery") == "SPECIAL" }.take(4))
 
         button("Explore all ${products.size} products") {
 
@@ -1806,23 +1780,7 @@ class MainActivity : ComponentActivity() {
         heading("Shop by category")
         text("Browse everyday essentials and more", content, 13f, grey)
 
-        products.groupBy {
-            it.getString("category")
-        }.forEach { (name, items) ->
-
-            val tile = panel()
-            photo(tile, categoryImage(name), 118, LinearLayout.LayoutParams.MATCH_PARENT)
-            text(name, tile, 17f, dark, true)
-            text("${items.size} products", tile, 12f, grey)
-            button("View products") {
-
-                category = name
-
-                deliveryFilter = "All"
-
-                go("Category")
-            }
-        }
+        categoryGrid(products.map { it.getString("category") }.distinct())
     }
 
     private fun searchResults() {
@@ -1943,9 +1901,7 @@ class MainActivity : ComponentActivity() {
 
         text("${result.size} products found")
 
-        result.take(limit).forEach {
-            productCard(it)
-        }
+        productGrid(result.take(limit))
 
         if (result.size > limit) {
 
