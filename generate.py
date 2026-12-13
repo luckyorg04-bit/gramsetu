@@ -1250,6 +1250,7 @@ class MainActivity : ComponentActivity() {
     private var productMap = mapOf<String, JSONObject>()
 
     private var page = "Home"
+    private val pageHistory = mutableListOf<String>()
 
     private var gpsSummary = ""
 
@@ -1372,27 +1373,14 @@ class MainActivity : ComponentActivity() {
 
                 override fun handleOnBackPressed() {
 
-                    when (page) {
-
-                        "Home" -> finish()
-
-                        "Checkout" -> go("Cart")
-
-                        "Category" -> go("Categories")
-
-                        "Addresses" -> go(
-                            if (addressReturn == "Addresses")
-                                "Profile"
-                            else addressReturn
-                        )
-
-                        "Tracking" -> go("Orders")
-
-                        "Orders", "Requests",
-                        "Support", "Coupons",
-                        "Notifications" -> go("Profile")
-
-                        else -> go("Home")
+                    if (pageHistory.isNotEmpty()) {
+                        page = pageHistory.removeAt(pageHistory.lastIndex)
+                        render()
+                    } else if (page == "Home") {
+                        finish()
+                    } else {
+                        page = "Home"
+                        render()
                     }
                 }
             }
@@ -1609,6 +1597,7 @@ class MainActivity : ComponentActivity() {
             search.text.clear()
         }
 
+        if (destination != page) pageHistory.add(page)
         page = destination
 
         limit = 16
@@ -3594,6 +3583,7 @@ class MainActivity : ComponentActivity() {
     ) {
         formTitle = title
         formReturnPage = page
+        pageHistory.add(page)
         formFields = LinkedHashMap(fields)
         formExisting = JSONObject(existing.toString())
         formSubmit = submit
@@ -3640,15 +3630,19 @@ class MainActivity : ComponentActivity() {
                 inputs.forEach { (key, field) ->
                     result.put(key, field.text.toString().trim())
                 }
+                if (pageHistory.lastOrNull() == formReturnPage) pageHistory.removeAt(pageHistory.lastIndex)
                 page = formReturnPage
                 formSubmit?.invoke(result)
             } catch (e: Exception) {
+                page = "Form"
                 toast(e.message ?: "Check your information.")
             }
         }
         button("Cancel", content, false) {
             formSubmit = null
-            go(formReturnPage)
+            if (pageHistory.lastOrNull() == formReturnPage) pageHistory.removeAt(pageHistory.lastIndex)
+            page = formReturnPage
+            render()
         }
     }
 
@@ -3660,6 +3654,7 @@ class MainActivity : ComponentActivity() {
         selectTitle = title
         selectOptions = options
         selectReturnPage = page
+        pageHistory.add(page)
         selectCallback = callback
         page = "Select"
         render()
@@ -3672,6 +3667,7 @@ class MainActivity : ComponentActivity() {
                 val callback = selectCallback
                 val destination = selectReturnPage
                 selectCallback = null
+                if (pageHistory.lastOrNull() == destination) pageHistory.removeAt(pageHistory.lastIndex)
                 page = destination
                 callback?.invoke(option)
                 render()
