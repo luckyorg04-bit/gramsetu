@@ -133,6 +133,9 @@ dependencies {
 write(MAIN / "AndroidManifest.xml", """
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"
@@ -170,8 +173,6 @@ write(RES / "values/strings.xml", """
 <resources>
 
     <string name="app_name">GRAM SETU</string>
-
-    <string name="hindi_name">ग्राम सेतु</string>
 
     <string name="search_hint">Search products or brands</string>
 
@@ -799,7 +800,7 @@ for category, subcategory, unit, delivery, entries in groups:
         product = {
             "id": f"GS{number:04d}",
             "name": name,
-            "hindi": hindi.get(name, ""),
+            "hindi": "",
             "brand": "Unbranded",
             "category": category,
             "subcategory": subcategory,
@@ -818,7 +819,6 @@ for category, subcategory, unit, delivery, entries in groups:
                 name,
                 category,
                 subcategory,
-                hindi.get(name, "")
             ]),
             "demo": True
         }
@@ -1099,7 +1099,12 @@ object Pricing {
 write(JAVA / "MainActivity.kt", r'''
 package com.gramsetu.customer
 
+import android.Manifest
 import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Looper
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
@@ -1118,6 +1123,8 @@ import android.widget.Toast
 
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
@@ -1158,6 +1165,10 @@ class MainActivity : ComponentActivity() {
     private var productMap = mapOf<String, JSONObject>()
 
     private var page = "Home"
+
+    private var gpsSummary = ""
+
+    private var trackedOrderId = ""
 
     private var category = ""
 
@@ -1271,6 +1282,8 @@ class MainActivity : ComponentActivity() {
                             else addressReturn
                         )
 
+                        "Tracking" -> go("Orders")
+
                         "Orders", "Requests",
                         "Support", "Coupons",
                         "Notifications" -> go("Profile")
@@ -1284,6 +1297,51 @@ class MainActivity : ComponentActivity() {
         loadStore()
     }
 
+    private var thisLocationListener: LocationListener? = null
+
+    private fun fetchCurrentLocation() {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !coarse) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 410)
+            return
+        }
+        try {
+            val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+            val listener = LocationListener { location ->
+                gpsSummary = String.format(Locale.US, "Current location %.5f, %.5f", location.latitude, location.longitude)
+                addressLabel.text = gpsSummary + " ▼"
+                thisLocationListener?.let { manager.removeUpdates(it) }
+                toast("Device location fetched. Add a delivery address before checkout.")
+            }
+            thisLocationListener = listener
+            val provider = when {
+                fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
+                else -> null
+            }
+            if (provider == null) { toast("Enable device location and try again."); return }
+            val last = manager.getLastKnownLocation(provider)
+            if (last != null) {
+                gpsSummary = String.format(Locale.US, "Current location %.5f, %.5f", last.latitude, last.longitude)
+                addressLabel.text = gpsSummary + " ▼"
+            }
+            manager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+            toast("Fetching device location…")
+        } catch (e: SecurityException) {
+            toast("Location permission is required.")
+        } catch (e: Exception) {
+            toast("Unable to fetch location. Check device GPS.")
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 410) {
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) fetchCurrentLocation()
+            else toast("Location permission denied.")
+        }
+    }
     private fun emptyState(): JSONObject {
 
         return JSONObject().apply {
@@ -1475,7 +1533,8 @@ class MainActivity : ComponentActivity() {
             it.optString("area") +
                 ", " + it.optString("city") + " ▼"
 
-        } ?: "Select delivery address ▼"
+        } ?: if (gpsSummary.isNotBlank()) gpsSummary + " ▼"
+            else "Select delivery address ▼"
 
         search.visibility = if (
             page in listOf("Home", "Search", "Category")
@@ -1513,6 +1572,8 @@ class MainActivity : ComponentActivity() {
             "Profile" -> profile()
 
             "Orders" -> orders()
+
+            "Tracking" -> tracking()
 
             "Requests" -> requests()
 
@@ -1580,14 +1641,6 @@ class MainActivity : ComponentActivity() {
         val banner = panel(true)
 
         text(
-            "ग्राम सेतु",
-            banner,
-            18f,
-            Color.WHITE,
-            true
-        )
-
-        text(
             "Everything you need.\nCloser to home.",
             banner,
             26f,
@@ -1602,11 +1655,20 @@ class MainActivity : ComponentActivity() {
             Color.WHITE
         )
 
-        heading("Explore GRAM SETU")
+        button("Use my current location", banner, false) {
+            fetchCurrentLocation()
+        }
 
-        text(
-            "${products.size} products • 20 categories"
-        )
+        heading("Shop by category")
+
+        text("${products.size} products • 20 categories • Local marketplace")
+
+        products.map { it.getString("category") }.distinct().take(8).forEach { name ->
+            button(name) {
+                category = name
+                go("Category")
+            }
+        }
 
         button("Browse all categories") {
             go("Categories")
@@ -1690,7 +1752,7 @@ class MainActivity : ComponentActivity() {
 
             listOf(
                 "name", "brand",
-                "hindi", "category",
+                "category",
                 "subcategory", "description",
                 "keywords"
             ).any { field ->
@@ -2775,6 +2837,11 @@ class MainActivity : ComponentActivity() {
                 true
             )
 
+            button("Track order", box) {
+                trackedOrderId = id
+                go("Tracking")
+            }
+
             button("Order details", box) {
 
                 AlertDialog.Builder(this)
@@ -2859,6 +2926,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun tracking() {
+        val order = list(state.getJSONArray("orders"))
+            .firstOrNull { it.optString("id") == trackedOrderId }
+        heading("Order Tracking")
+        if (order == null) {
+            text("Order details are unavailable.")
+            button("Back to orders") { go("Orders") }
+            return
+        }
+        val card = panel(true)
+        text("GRAM SETU DELIVERY", card, 13f, green, true)
+        text(order.optString("id"), card, 18f, dark, true)
+        text("Delivery address: " + order.optString("address"), card)
+        text("Tracking preview only. Live rider GPS, dispatch and delivery updates are not connected in this offline build.", card, 14f, red, true)
+        val stages = listOf("Order placed", "Order confirmed", "Preparing your items", "Ready for dispatch", "Out for delivery", "Delivered")
+        stages.forEachIndexed { index, stage ->
+            val marker = if (index == 0) "●" else "○"
+            text("$marker  $stage", card, 16f, if (index == 0) green else grey, index == 0)
+        }
+        button("Back to my orders") { go("Orders") }
+    }
     private fun cancelOrder(orderId: String) {
 
         update(message = "Demo order cancelled") { data ->
@@ -2907,7 +2995,7 @@ class MainActivity : ComponentActivity() {
 
         return buildString {
 
-            appendLine("GRAM SETU — ग्राम सेतु")
+            appendLine("GRAM SETU")
 
             appendLine("DEMO ORDER SUMMARY")
 
@@ -3270,7 +3358,7 @@ class MainActivity : ComponentActivity() {
         }
 
         text(
-            "GRAM SETU • Offline development version 0.2.0",
+            "GRAM SETU • Offline customer app • Demo data",
             content,
             12f,
             grey
