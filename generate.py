@@ -3659,40 +3659,33 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun categoryImage(name: String): String {
-        val query = when {
-            name.contains("Fruit", true) || name.contains("Vegetable", true) -> "fresh fruits vegetables"
-            name.contains("Dairy", true) -> "milk dairy products"
-            name.contains("Grocery", true) -> "grocery staples rice pulses"
-            name.contains("Snack", true) -> "snacks beverages"
-            name.contains("Beauty", true) || name.contains("Personal", true) -> "beauty personal care"
-            name.contains("Electronics", true) || name.contains("Mobile", true) -> "electronics gadgets"
-            name.contains("Fashion", true) || name.contains("Footwear", true) -> "fashion shoes clothing"
-            name.contains("Pet", true) -> "pet supplies dog cat"
-            else -> name.lowercase(Locale.ROOT).replace("&", " ").replace(" ", ",")
-        }
-        return "https://loremflickr.com/800/500/$query?lock=${name.hashCode().toUInt()}"
+        return products.firstOrNull { it.optString("category") == name }
+            ?.optString("imageAsset")
+            ?.takeIf { it.isNotBlank() }
+            ?: products.firstOrNull()?.optString("imageAsset").orEmpty()
     }
 
-    private fun photo(parent: LinearLayout, url: String, height: Int, width: Int): ImageView {
+    private fun photo(parent: LinearLayout, assetPath: String, height: Int, width: Int): ImageView {
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             setBackgroundResource(R.drawable.card)
             clipToOutline = true
-            contentDescription = "Product image"
+            contentDescription = "Catalogue product photograph"
             setImageResource(android.R.drawable.ic_menu_gallery)
         }
         val params = LinearLayout.LayoutParams(width, dp(height))
         params.setMargins(0, dp(4), 0, dp(10))
         parent.addView(image, params)
-        if (url.isNotBlank()) {
-            imageCache[url]?.let { image.setImageBitmap(it) } ?: imageExecutor.execute {
+        if (assetPath.isNotBlank()) {
+            imageExecutor.execute {
                 try {
-                    val bitmap = URL(url).openStream().use { BitmapFactory.decodeStream(it) }
-                    if (bitmap != null) {
-                        imageCache[url] = bitmap
-                        runOnUiThread { if (image.isAttachedToWindow) image.setImageBitmap(bitmap) }
+                    val bitmap = assets.open(assetPath).use { BitmapFactory.decodeStream(it) }
+                    if (bitmap != null) runOnUiThread {
+                        if (image.isAttachedToWindow) image.setImageBitmap(bitmap)
                     }
-                } catch (_: Exception) { }
+                } catch (_: Exception) {
+                    runOnUiThread { if (image.isAttachedToWindow) image.setImageResource(android.R.drawable.ic_menu_report_image) }
+                }
             }
         }
         return image
