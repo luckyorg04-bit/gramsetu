@@ -1992,6 +1992,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onPause() {
+        homeFlipper?.stopFlipping()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (ready && page == "Home") homeFlipper?.startFlipping()
+    }
+
     private fun go(destination: String) {
 
         if (!ready) return
