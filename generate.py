@@ -1287,10 +1287,10 @@ def make_missing_product_art(product):
         rect(175, 160, 205, 335, (245, 248, 246), 10)
         circle(240, 220, 35, (250, 250, 250))
 
-    raw = b"".join(b"\\x00" + bytes(pixels[y*width*3:(y+1)*width*3]) for y in range(height))
+    raw = b"".join(b"\x00" + bytes(pixels[y*width*3:(y+1)*width*3]) for y in range(height))
     def chunk(kind, data):
         return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
-    return (b"\\x89PNG\\r\\n\\x1a\\n"+
+    return (b"\x89PNG\r\n\x1a\n"+
             chunk(b"IHDR",struct.pack(">2I5B",width,height,8,2,0,0,0))+
             chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
 
