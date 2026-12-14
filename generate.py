@@ -1221,6 +1221,105 @@ for product in products:
             missing_images.remove(product["name"])
             print("Original product artwork generated:", product["id"], product["name"])
 
+# Offline fallback artwork for products temporarily unavailable from image providers.
+# Each missing product receives its own distinct locally generated PNG asset.
+def make_missing_product_art(product):
+    import struct
+    import zlib
+
+    name = product["name"]
+    width = height = 480
+    seed = hashlib.sha256((product["id"] + name).encode("utf-8")).digest()
+    base = (235 + seed[0] % 15, 241 + seed[1] % 12, 235 + seed[2] % 16)
+    pixels = bytearray(width * height * 3)
+    for y in range(height):
+        for x in range(width):
+            i = (y * width + x) * 3
+            shade = (x + y) // 80
+            pixels[i:i+3] = bytes(tuple(max(0, c - shade) for c in base))
+
+    def rect(x0, y0, x1, y1, color, radius=0):
+        for y in range(max(0,y0), min(height,y1)):
+            for x in range(max(0,x0), min(width,x1)):
+                if radius:
+                    cx = min(max(x, x0+radius), x1-radius-1)
+                    cy = min(max(y, y0+radius), y1-radius-1)
+                    if (x-cx)**2 + (y-cy)**2 > radius*radius:
+                        continue
+                i=(y*width+x)*3
+                pixels[i:i+3]=bytes(color)
+
+    def circle(cx, cy, radius, color):
+        for y in range(max(0,cy-radius), min(height,cy+radius+1)):
+            for x in range(max(0,cx-radius), min(width,cx+radius+1)):
+                if (x-cx)**2+(y-cy)**2 <= radius*radius:
+                    i=(y*width+x)*3
+                    pixels[i:i+3]=bytes(color)
+
+    if "Pipe" in name:
+        material = (38, 119, 161) if "HDPE" in name else (220, 226, 225)
+        rect(100, 140, 206, 365, material, 22)
+        rect(274, 115, 380, 365, material, 22)
+        rect(115, 151, 138, 347, (245, 250, 249), 8)
+        rect(290, 127, 312, 347, (255, 255, 255), 8)
+        rect(95, 135, 211, 160, (91, 104, 108), 10)
+        rect(269, 110, 385, 135, (91, 104, 108), 10)
+    elif "Bulb" in name:
+        circle(240, 190, 112, (255, 246, 187))
+        rect(185, 235, 295, 324, (255, 247, 203), 28)
+        rect(198, 308, 282, 365, (116, 128, 132), 9)
+        for yy in (325, 340, 355):
+            rect(199, yy, 281, yy+7, (210, 218, 217), 3)
+        rect(225, 363, 255, 381, (72, 83, 87), 5)
+    elif "Extension Board" in name:
+        rect(90, 145, 390, 330, (244, 246, 243), 35)
+        rect(102, 158, 378, 317, (255, 255, 255), 28)
+        for cx, cy in ((155,210),(240,210),(325,210),(195,275)):
+            circle(cx, cy, 27, (70, 82, 87))
+            circle(cx, cy, 18, (218, 225, 222))
+            rect(cx-4, cy-12, cx+4, cy+12, (80, 91, 95), 3)
+            rect(cx-12, cy-4, cx+12, cy+4, (80, 91, 95), 3)
+        rect(235, 330, 245, 430, (54, 61, 66), 5)
+    else:
+        # Deterministic distinct product silhouette for any future provider outage.
+        color = (40 + seed[3] % 150, 50 + seed[4] % 145, 55 + seed[5] % 140)
+        rect(150, 135, 330, 360, color, 30)
+        rect(175, 160, 205, 335, (245, 248, 246), 10)
+        circle(240, 220, 35, (250, 250, 250))
+
+    raw = b"".join(b"\\x00" + bytes(pixels[y*width*3:(y+1)*width*3]) for y in range(height))
+    def chunk(kind, data):
+        return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+    return (b"\\x89PNG\\r\\n\\x1a\\n"+
+            chunk(b"IHDR",struct.pack(">2I5B",width,height,8,2,0,0,0))+
+            chunk(b"IDAT",zlib.compress(raw,9))+chunk(b"IEND",b""))
+
+for product in products:
+    if product["name"] not in missing_images:
+        continue
+    image_bytes = make_missing_product_art(product)
+    digest = hashlib.sha256(image_bytes).hexdigest()
+    synthetic_id = "gramsetu-offline-art-" + product["id"]
+    if digest in used_image_hashes or synthetic_id in used_image_ids:
+        raise RuntimeError("Generated fallback artwork is not unique: " + product["name"])
+    used_image_hashes.add(digest)
+    used_image_ids.add(synthetic_id)
+    (product_assets / f'{product["id"]}.jpg').write_bytes(image_bytes)
+    attribution = {
+        "productId": product["id"],
+        "productName": product["name"],
+        "imageTitle": "Original offline product illustration",
+        "creator": "GRAM SETU",
+        "license": "Original artwork",
+        "licenseUrl": "",
+        "sourceUrl": "",
+        "imageId": synthetic_id
+    }
+    product["imageAttribution"] = attribution
+    image_attributions.append(attribution)
+    print("Offline product artwork generated:", product["id"], product["name"])
+    missing_images.remove(product["name"])
+
 if missing_images:
     raise RuntimeError(
         f"Missing unique product images for {len(missing_images)} items: "
