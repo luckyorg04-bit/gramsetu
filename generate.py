@@ -2272,10 +2272,7 @@ class MainActivity : ComponentActivity() {
                 ).apply { cornerRadius = dp(22).toFloat() }
                 setPadding(dp(16), dp(15), dp(16), dp(15))
             }
-            flipper.addView(hero, ViewFlipper.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ))
+            flipper.addView(hero)
             val heroRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
