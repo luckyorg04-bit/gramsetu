@@ -265,6 +265,17 @@ write(RES / "drawable/ic_gramsetu.xml", """
 </vector>
 """)
 
+write(RES / "drawable/ic_profile.xml", """
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#075E3B"
+        android:pathData="M12,12a4,4 0,1 0,0 -8a4,4 0,0 0,0 8zM4,20c0,-4.1 3.6,-6.5 8,-6.5s8,2.4 8,6.5v1H4z"/>
+</vector>
+""")
+
 write(RES / "drawable/card.xml", """
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
 
@@ -353,25 +364,27 @@ write(RES / "layout/activity_main.xml", """
             <TextView
                 android:id="@+id/wallet"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="40dp"
                 android:gravity="center"
-                android:paddingHorizontal="11dp"
-                android:text="◈ Credits"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="₹  Wallet"
                 android:textStyle="bold"
                 android:textColor="#075E3B"
                 android:background="@drawable/card"
-                android:textSize="12sp"/>
+                android:textSize="13sp"
+                android:contentDescription="Open wallet"/>
 
-            <TextView
+            <ImageView
                 android:id="@+id/profileShortcut"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:gravity="center"
-                android:text="●"
-                android:textColor="#FFFFFF"
-                android:textSize="23sp"
-                android:background="@drawable/card"/>
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="9dp"
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_profile"
+                android:background="@drawable/card"
+                android:contentDescription="Open profile"/>
         </LinearLayout>
 
         <TextView
@@ -1472,6 +1485,11 @@ import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.MotionEvent
+import android.view.animation.Animation
+import android.view.animation.TranslateAnimation
+import android.view.animation.DecelerateInterpolator
+import android.widget.ViewFlipper
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -1517,6 +1535,12 @@ class MainActivity : ComponentActivity() {
     private lateinit var cartButton: Button
 
     private lateinit var addressLabel: TextView
+
+    private lateinit var walletShortcut: TextView
+
+    private lateinit var profileShortcut: ImageView
+
+    private var homeFlipper: ViewFlipper? = null
 
     private lateinit var search: EditText
 
@@ -1613,6 +1637,14 @@ class MainActivity : ComponentActivity() {
         cartButton = findViewById(R.id.cart)
 
         addressLabel = findViewById(R.id.address)
+
+        walletShortcut = findViewById(R.id.wallet)
+
+        profileShortcut = findViewById(R.id.profileShortcut)
+
+        walletShortcut.setOnClickListener { go("Wallet") }
+
+        profileShortcut.setOnClickListener { go("Profile") }
 
         search = findViewById(R.id.search)
 
@@ -1825,6 +1857,10 @@ class MainActivity : ComponentActivity() {
 
             put("profile", JSONObject())
 
+            put("walletBalance", 0L)
+
+            put("walletTransactions", JSONArray())
+
             put("defaultAddress", "")
         }
     }
@@ -1957,6 +1993,11 @@ class MainActivity : ComponentActivity() {
 
         if (!ready) return
 
+        if (destination != "Home") {
+            homeFlipper?.stopFlipping()
+            homeFlipper = null
+        }
+
         if (destination != "Search") {
 
             search.clearFocus()
@@ -2018,6 +2059,7 @@ class MainActivity : ComponentActivity() {
             "Checkout" -> cartScreen(true)
             "Addresses" -> addresses()
             "Profile" -> profile()
+            "Wallet" -> wallet()
             "Orders" -> orders()
             "OrderDetails" -> orderDetails()
             "Invoice" -> invoicePage()
@@ -2090,6 +2132,7 @@ class MainActivity : ComponentActivity() {
         text("Discover essentials from your neighbourhood", intro, 12f, grey)
         content.addView(intro)
 
+        homeFlipper?.stopFlipping()
         val slides = listOf(
             Triple("Freshness at your doorstep", "Everyday essentials, just a tap away.", "Fruits & Vegetables"),
             Triple("Stock up. Save more.", "Pantry favourites for every home.", "Grocery & Staples"),
@@ -2097,33 +2140,57 @@ class MainActivity : ComponentActivity() {
             Triple("Care that comes home", "Personal care and household favourites.", "Personal Care"),
             Triple("Shop local with GRAM SETU", "Explore more products near you.", "Snacks & Beverages")
         )
-        val slideIndex = (System.currentTimeMillis() / 1800L % slides.size).toInt()
-        val slide = slides[slideIndex]
-        val hero = panel(true)
-        hero.setPadding(dp(16), dp(15), dp(16), dp(15))
-        val heroRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        val flipper = ViewFlipper(this).apply {
+            setFlipInterval(5600)
+            inAnimation = TranslateAnimation(Animation.RELATIVE_TO_SELF, 1f, Animation.RELATIVE_TO_SELF, 0f, Animation.RELATIVE_TO_SELF, 0f, Animation.RELATIVE_TO_SELF, 0f).apply {
+                duration = 620
+                interpolator = DecelerateInterpolator()
+            }
+            outAnimation = TranslateAnimation(Animation.RELATIVE_TO_SELF, 0f, Animation.RELATIVE_TO_SELF, -1f, Animation.RELATIVE_TO_SELF, 0f, Animation.RELATIVE_TO_SELF, 0f).apply {
+                duration = 620
+                interpolator = DecelerateInterpolator()
+            }
         }
-        val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        text("GRAM SETU • DAILY PICKS", copy, 10f, Color.WHITE, true)
-        text(slide.first, copy, 22f, Color.WHITE, true)
-        text(slide.second, copy, 12f, Color.WHITE)
-        button("Shop now  →", copy, false) {
-            category = slide.third
-            deliveryFilter = "All"
-            go("Category")
+        slides.forEach { slide ->
+            val hero = panel(true, parent = flipper)
+            hero.setPadding(dp(16), dp(15), dp(16), dp(15))
+            val heroRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            text("GRAM SETU • DAILY PICKS", copy, 10f, Color.WHITE, true)
+            text(slide.first, copy, 18f, Color.WHITE, true).maxLines = 2
+            text(slide.second, copy, 11f, Color.WHITE).maxLines = 2
+            button("Shop now  →", copy, false) {
+                category = slide.third
+                deliveryFilter = "All"
+                go("Category")
+            }
+            heroRow.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            val imageWidth = minOf(116, maxOf(88, resources.configuration.screenWidthDp / 3))
+            photo(heroRow, categoryImage(slide.third), 112, dp(imageWidth))
+            hero.addView(heroRow)
         }
-        heroRow.addView(copy, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        photo(heroRow, categoryImage(slide.third), 132, dp(124))
-        hero.addView(heroRow)
-        val dots = text("●  ●  ●  ●  ●", hero, 11f, Color.WHITE, true)
-        dots.gravity = Gravity.CENTER
-        dots.alpha = 0.9f
-        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        handler.postDelayed({
-            if (!isFinishing && page == "Home") render()
-        }, 1800L)
+        var touchStartX = 0f
+        flipper.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> touchStartX = event.x
+                MotionEvent.ACTION_UP -> {
+                    val delta = event.x - touchStartX
+                    if (kotlin.math.abs(delta) > dp(52)) {
+                        if (delta < 0) flipper.showNext() else flipper.showPrevious()
+                    }
+                }
+            }
+            false
+        }
+        content.addView(flipper, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        homeFlipper = flipper
+        flipper.startFlipping()
 
         val categoryHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -2143,9 +2210,10 @@ class MainActivity : ComponentActivity() {
         val names = orderedCategoryNames()
         val columns = when {
             resources.configuration.smallestScreenWidthDp >= 600 -> 5
-            resources.configuration.screenWidthDp >= 400 -> 4
+            resources.configuration.screenWidthDp >= 380 -> 4
             else -> 3
         }
+        val tileImageSize = ((resources.configuration.screenWidthDp - 44 - (columns - 1) * 8) / columns).coerceIn(68, 112)
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         names.chunked(columns).forEach { rowNames ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -2164,9 +2232,9 @@ class MainActivity : ComponentActivity() {
                         setColor(Color.parseColor("#E4F4F1"))
                     }
                 }
-                photo(imageBox, categoryImage(name), 82, -1)
+                photo(imageBox, categoryImage(name), tileImageSize, -1)
                 tile.addView(imageBox, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(92)
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(tileImageSize)
                 ))
                 val label = text(name, tile, 11f, dark, true)
                 label.gravity = Gravity.CENTER
@@ -2211,7 +2279,7 @@ class MainActivity : ComponentActivity() {
         val cartEntry = panel()
         cartEntry.orientation = LinearLayout.HORIZONTAL
         cartEntry.gravity = Gravity.CENTER_VERTICAL
-        text("🛒  Your cart  •  $cartCount items", cartEntry, 16f, dark, true)
+        text("Your cart  •  $cartCount items", cartEntry, 15f, dark, true)
         button("View cart  →", cartEntry, false) { go("Cart") }
 
         heading("Recently viewed")
