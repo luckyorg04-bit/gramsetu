@@ -1476,6 +1476,9 @@ import android.os.Looper
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
@@ -3798,16 +3801,114 @@ class MainActivity : ComponentActivity() {
             button("Back to orders") { go("Orders") }
             return
         }
-        val card = panel(true)
-        text("GRAM SETU DELIVERY", card, 13f, green, true)
-        text(order.optString("id"), card, 18f, dark, true)
-        text("Delivery address: " + order.optString("address"), card)
-        text("Order progress is shown below. Live rider location and dispatch updates are not available yet.", card, 14f, grey)
-        val stages = listOf("Order placed", "Order confirmed", "Preparing your items", "Ready for dispatch", "Out for delivery", "Delivered")
-        stages.forEachIndexed { index, stage ->
-            val marker = if (index == 0) "●" else "○"
-            text("$marker  $stage", card, 16f, if (index == 0) green else grey, index == 0)
+        val status = order.optString("status", "PLACED").uppercase(Locale.ROOT)
+        val activeStage = when (status) {
+            "CONFIRMED" -> 1
+            "PREPARING" -> 2
+            "READY_FOR_DISPATCH" -> 3
+            "OUT_FOR_DELIVERY" -> 4
+            "DELIVERED" -> 5
+            "CANCELLED" -> -1
+            else -> 0
         }
+        val card = panel()
+        text("GRAM SETU  /  DELIVERY", card, 12f, green, true)
+        text("Track your order", card, 23f, dark, true)
+        text("Order ID  " + order.optString("id"), card, 12f, grey)
+        text("Delivery to", card, 13f, grey, true)
+        text(order.optString("address"), card, 15f, dark, true)
+
+        val mapCard = panel()
+        mapCard.setPadding(0, 0, 0, 0)
+        val map = object : View(this) {
+            private val road = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                strokeWidth = dp(12).toFloat()
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+            }
+            private val routePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#15975D")
+                strokeWidth = dp(5).toFloat()
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+            }
+            private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                canvas.drawColor(Color.parseColor("#EAF3E9"))
+                val w = width.toFloat()
+                val h = height.toFloat()
+                val roads = listOf(
+                    Path().apply { moveTo(0f,h*.22f); lineTo(w*.35f,h*.30f); lineTo(w*.55f,h*.12f); lineTo(w,h*.18f) },
+                    Path().apply { moveTo(0f,h*.72f); lineTo(w*.28f,h*.62f); lineTo(w*.62f,h*.78f); lineTo(w,h*.64f) },
+                    Path().apply { moveTo(w*.18f,0f); lineTo(w*.30f,h*.42f); lineTo(w*.22f,h) },
+                    Path().apply { moveTo(w*.78f,0f); lineTo(w*.68f,h*.40f); lineTo(w*.84f,h) }
+                )
+                roads.forEach { canvas.drawPath(it, road) }
+                val route = Path().apply {
+                    moveTo(w*.18f,h*.76f)
+                    cubicTo(w*.30f,h*.52f,w*.55f,h*.82f,w*.64f,h*.48f)
+                    cubicTo(w*.70f,h*.28f,w*.78f,h*.34f,w*.83f,h*.18f)
+                }
+                canvas.drawPath(route, routePaint)
+                dotPaint.color = Color.parseColor("#075E3B")
+                canvas.drawCircle(w*.18f,h*.76f,dp(12).toFloat(),dotPaint)
+                dotPaint.color = Color.WHITE
+                canvas.drawCircle(w*.18f,h*.76f,dp(5).toFloat(),dotPaint)
+                dotPaint.color = Color.parseColor("#F59E0B")
+                canvas.drawCircle(w*.83f,h*.18f,dp(12).toFloat(),dotPaint)
+                dotPaint.color = Color.WHITE
+                canvas.drawCircle(w*.83f,h*.18f,dp(5).toFloat(),dotPaint)
+            }
+        }
+        mapCard.addView(map, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(190)
+        ))
+        val mapCaption = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        text("STORE", mapCaption, 10f, green, true)
+        mapCaption.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        text("DELIVERY ADDRESS", mapCaption, 10f, grey, true)
+        mapCard.addView(mapCaption)
+
+        if (status == "CANCELLED") {
+            text("This order has been cancelled.", content, 15f, red, true)
+        } else {
+            text(
+                if (status == "DELIVERED") "Your order has been delivered."
+                else "Order status: " + status.replace('_', ' '),
+                content, 15f, green, true
+            )
+            val stages = listOf("Order placed", "Order confirmed", "Preparing items", "Ready for dispatch", "Out for delivery", "Delivered")
+            val timeline = panel()
+            stages.forEachIndexed { index, stage ->
+                val done = index <= activeStage
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                }
+                val marker = TextView(this).apply {
+                    text = if (done) "●" else "○"
+                    textSize = 19f
+                    setTextColor(if (done) green else Color.LTGRAY)
+                    gravity = Gravity.CENTER
+                }
+                row.addView(marker, LinearLayout.LayoutParams(dp(30), dp(30)))
+                val stageText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                text(stage, stageText, 15f, if (done) dark else grey, done)
+                if (index == activeStage) text("Current stage", stageText, 11f, green, true)
+                row.addView(stageText, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                timeline.addView(row)
+            }
+        }
+        val note = panel()
+        text("Live rider GPS", note, 15f, dark, true)
+        text("This is a route preview, not a live map. Real-time rider movement will appear after dispatch and rider-location services are connected.", note, 12f, grey)
         button("Back to my orders") { go("Orders") }
     }
     private fun cancelOrder(orderId: String) {
@@ -4090,6 +4191,34 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun wallet() {
+        heading("My Wallet")
+        val balance = state.optLong("walletBalance", 0L)
+        val hero = panel(true)
+        text("AVAILABLE BALANCE", hero, 11f, Color.WHITE, true)
+        text(Pricing.money(balance), hero, 30f, Color.WHITE, true)
+        text("GRAM SETU wallet", hero, 13f, Color.WHITE)
+        val info = panel()
+        text("Wallet services", info, 17f, dark, true)
+        text("Your wallet screen is ready. Online top-ups, refunds and wallet payments are not connected in this build, so no real balance or transaction is being claimed.", info, 13f, grey)
+        heading("Recent transactions")
+        val transactions = state.optJSONArray("walletTransactions") ?: JSONArray()
+        if (transactions.length() == 0) {
+            val empty = panel()
+            text("No transactions yet", empty, 16f, dark, true)
+            text("Wallet credits and refunds will appear here when wallet services are enabled.", empty, 12f, grey)
+        } else {
+            List(transactions.length()) { transactions.optJSONObject(it) }
+                .filterNotNull().reversed().forEach { transaction ->
+                    val row = panel()
+                    text(transaction.optString("title"), row, 14f, dark, true)
+                    text(transaction.optString("date"), row, 11f, grey)
+                    text(transaction.optString("amount"), row, 15f, green, true)
+                }
+        }
+        button("Back to home", content, false) { go("Home") }
+    }
+
     private fun profile() {
 
         val profile = state.getJSONObject("profile")
@@ -4149,7 +4278,8 @@ class MainActivity : ComponentActivity() {
             "Saved for Later" to "SavedItems",
             "My Product Requests" to "Requests"
         ))
-        profileSection("OFFERS & UPDATES", listOf(
+        profileSection("WALLET & OFFERS", listOf(
+            "My Wallet" to "Wallet",
             "Coupons and Offers" to "Coupons",
             "Notifications" to "Notifications"
         ))
