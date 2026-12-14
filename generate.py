@@ -2155,8 +2155,18 @@ class MainActivity : ComponentActivity() {
             }
         }
         slides.forEach { slide ->
-            val hero = panel(true, parent = flipper)
-            hero.setPadding(dp(16), dp(15), dp(16), dp(15))
+            val hero = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.parseColor("#075E3B"), Color.parseColor("#15975D"))
+                ).apply { cornerRadius = dp(22).toFloat() }
+                setPadding(dp(16), dp(15), dp(16), dp(15))
+            }
+            flipper.addView(hero, ViewFlipper.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
             val heroRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
