@@ -2503,7 +2503,7 @@ class MainActivity : ComponentActivity() {
         text(Pricing.money(product.getLong("price")), box, 16f, dark, true)
         text(discount(product).toString() + "% OFF  •  " + product.getString("eta"), box, 11f, green, true)
         button("ADD +", box) {
-            if (stock(product) > 0) changeQuantity(id, 1) else toast("Out of stock")
+            if (stock(product) > 0) addToCartWithPopup(id) else toast("Out of stock")
         }
         button("View details", box, false) {
             selectedProductId = id
@@ -2656,7 +2656,7 @@ class MainActivity : ComponentActivity() {
             toggleCompare(p.getString("id"))
         }
         button("Add to cart", hero) {
-            if (stock(p) > 0) changeQuantity(p.getString("id"), 1) else toast("Out of stock")
+            if (stock(p) > 0) addToCartWithPopup(p.getString("id")) else toast("Out of stock")
         }
         button("Add to wishlist", hero, false) {
             update {
@@ -2693,6 +2693,125 @@ class MainActivity : ComponentActivity() {
             }
         }
         button("Back to shopping", hero, false) { go("Search") }
+    }
+
+    /**
+     * Adds one unit and then shows a compact, branded confirmation dialog.
+     * The dialog offers a clear next action: continue shopping or open cart.
+     */
+    private fun addToCartWithPopup(id: String) {
+        if (!ready || saving) return
+        val product = productMap[id] ?: return
+        val candidate = JSONObject(state.toString())
+        try {
+            val cart = candidate.getJSONObject("cart")
+            val nextQuantity = cart.optInt(id, 0) + 1
+            require(nextQuantity <= stock(product, candidate)) {
+                "Only ${stock(product, candidate)} available."
+            }
+            cart.put(id, nextQuantity)
+        } catch (e: Exception) {
+            toast(e.message ?: "Unable to add this product.")
+            return
+        }
+
+        saving = true
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    db.stateDao().save(CustomerState(data = candidate.toString()))
+                }
+                state = candidate
+                render()
+                showAddedToCartPopup(id)
+            } catch (e: Exception) {
+                toast("Unable to save this item to your cart.")
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    private fun showAddedToCartPopup(productId: String) {
+        val product = productMap[productId] ?: return
+        val cart = state.optJSONObject("cart") ?: JSONObject()
+        val itemCount = cart.keys().asSequence().sumOf { cart.optInt(it) }
+        val total = cart.keys().asSequence().sumOf { key ->
+            (productMap[key]?.optLong("price") ?: 0L) * cart.optInt(key)
+        }
+
+        val sheet = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(22).toFloat()
+                setColor(Color.WHITE)
+                setStroke(dp(1), Color.parseColor("#E2EEE6"))
+            }
+        }
+        val success = TextView(this).apply {
+            text = "✓  Added to your cart"
+            textSize = 18f
+            setTextColor(green)
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        sheet.addView(success)
+        val itemRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(14), 0, dp(12))
+        }
+        photo(itemRow, product.optString("imageAsset"), 68, dp(68))
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        text(product.optString("name"), details, 15f, dark, true)
+        text(product.optString("unit") + "  •  " + Pricing.money(product.optLong("price")), details, 12f, grey)
+        text("Quantity in cart: ${cart.optInt(productId)}", details, 12f, green, true)
+        itemRow.addView(details, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        sheet.addView(itemRow)
+
+        val summary = TextView(this).apply {
+            text = "$itemCount item(s)  •  Cart total ${Pricing.money(total)}"
+            textSize = 13f
+            setTextColor(dark)
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, dp(4), 0, dp(12))
+        }
+        sheet.addView(summary)
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val continueButton = Button(this).apply {
+            text = "Continue shopping"
+            isAllCaps = false
+            setTextColor(green)
+            setOnClickListener { (tag as? AlertDialog)?.dismiss() }
+        }
+        val cartButton = Button(this).apply {
+            text = "View cart  →"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            backgroundTintList = ColorStateList.valueOf(green)
+            setOnClickListener {
+                (tag as? AlertDialog)?.dismiss()
+                go("Cart")
+            }
+        }
+        actions.addView(continueButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        actions.addView(cartButton, LinearLayout.LayoutParams(0, dp(48), 1f))
+        sheet.addView(actions)
+
+        val dialog = AlertDialog.Builder(this).setView(sheet).create()
+        continueButton.tag = dialog
+        cartButton.tag = dialog
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
     }
 
     private fun changeQuantity(
